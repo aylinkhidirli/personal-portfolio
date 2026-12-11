@@ -1,6 +1,44 @@
 const menuButton = document.querySelector(".menu-button");
 const navLinks = document.querySelector(".nav-links");
 
+const pageName = document.body.dataset.page;
+const pageLinks = {
+    home: "index.html",
+    about: "about.html",
+    projects: "projects.html",
+    interests: "interests.html",
+    contact: "contact.html"
+};
+
+if (pageName && navLinks) {
+    navLinks.querySelectorAll("a").forEach((link) => {
+        if (link.getAttribute("href") === pageLinks[pageName]) {
+            link.setAttribute("aria-current", "page");
+        }
+    });
+}
+
+if ("startViewTransition" in document) {
+    document.querySelectorAll('a[href$=".html"]').forEach((link) => {
+        link.addEventListener("click", (event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            if (link.target === "_blank") return;
+            event.preventDefault();
+            document.startViewTransition(() => {
+                window.location.href = link.href;
+            });
+        });
+    });
+}
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menuButton && navLinks) {
+        menuButton.setAttribute("aria-expanded", "false");
+        navLinks.classList.remove("open");
+        menuButton.focus();
+    }
+});
+
 if (menuButton && navLinks) {
     menuButton.addEventListener("click", () => {
         const open = menuButton.getAttribute("aria-expanded") === "true";
