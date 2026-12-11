@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore Aylin Khidirli's education, activities, skills, journey, and current interests.">
+    <title>About | Aylin Khidirli</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <nav class="nav-wrap" aria-label="Main navigation">
+            <a class="brand" href="index.html" aria-label="Aylin's portfolio home"><span class="brand-mark" aria-hidden="true">A</span><span>Aylin</span></a>
+            <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-list" aria-label="Open navigation menu"><span></span></button>
+            <ul class="nav-links" id="nav-list">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="about.html" aria-current="page">About</a></li>
+                <li><a href="projects.html">Projects</a></li>
+                <li><a href="interests.html">Interests</a></li>
+                <li><a href="contact.html">Contact</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main">
+        <section class="page-intro">
+            <div class="page-intro-inner page-shell">
+                <p class="eyebrow">Read or explore</p>
+                <div class="section-heading">
+                    <h1>About me</h1>
+                    <p>Computer science is a space for me to turn ideas into something real. Here is the route through my education and the work I have done along the way.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section page-shell">
+            <div class="world-toolbar">
+                <p id="world-status">Text view is always available. Explore the illustrated world when you want.</p>
+                <button class="button secondary" id="world-toggle" type="button" aria-expanded="false" aria-controls="world-panel">Open the world</button>
+            </div>
+
+            <div class="about-layout">
+                <aside class="jump-panel" aria-label="About destinations">
+                    <h2>Jump to</h2>
+                    <div class="jump-list">
+                        <button type="button" data-jump="education">Education</button>
+                        <button type="button" data-jump="activities">Activities and experience</button>
+                        <button type="button" data-jump="skills">Skills and tools</button>
+                        <button type="button" data-jump="journey">My journey</button>
+                        <button type="button" data-jump="learning">Currently learning</button>
+                        <a href="projects.html">Projects building</a>
+                        <a href="interests.html">Interests garden</a>
+                        <a href="contact.html">Contact mailbox</a>
+                    </div>
+                </aside>
+
+                <div>
+                    <section class="world-panel" id="world-panel" aria-label="Explorable about world" hidden>
+                        <div class="world-stage" id="world-stage">
+                            <canvas id="worldCanvas" width="900" height="580" aria-label="Interactive illustrated map of Aylin's portfolio stations"></canvas>
+                            <div class="world-controls" aria-label="Move character">
+                                <button type="button" data-direction="up" aria-label="Move up">↑</button>
+                                <button type="button" data-direction="left" aria-label="Move left">←</button>
+                                <button type="button" data-direction="down" aria-label="Move down">↓</button>
+                                <button type="button" data-direction="right" aria-label="Move right">→</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="text-panel text-content" id="text-view">
+                        <article id="education">
+                            <h2>Education</h2>
+                            <p>I am a Computer Science student at ADA University. I am especially curious about AI and computer science, and I enjoy exploring different branches of technology and finding connections between them.</p>
+                        </article>
+                        <article id="activities">
+                            <h2>Activities and experience</h2>
+                            <h3>Sabahın Alimləri 2025</h3>
+                            <p>I received a Gold Medal in the Mathematics category for TriCrypt.</p>
+                            <h3>TriCrypt</h3>
+                            <p>TriCrypt explores the intersection of mathematics and cryptography. It includes a lightweight ciphering method based on Pascal's Triangle, designed to require minimal hardware resources and a limited number of keys.</p>
+                            <h3>CipherBud</h3>
+                            <p>I founded CipherBud, a cybersecurity education initiative that reached over 100 students.</p>
+                            <h3>GPOLICY LLC</h3>
+                            <p>I completed an IT internship at GPOLICY LLC in July 2025.</p>
+                            <h3>Computer Vision</h3>
+                            <p>I worked on a project using OpenCV, hand detection, and an AI-based math helper.</p>
+                        </article>
+                        <article id="skills">
+                            <h2>Skills and tools</h2>
+                            <p>My confirmed technical tools include Microsoft MakeCode, Bug Arena, LEGO Mindstorms EV3, JavaScript, OpenCV, electronics and breadboards, logic gates, and the EV3 color sensor and motors. I also use HTML and CSS in building this portfolio.</p>
+                        </article>
+                        <article id="journey">
+                            <h2>My journey</h2>
+                            <p>My projects have taken me from circuits and logic gates to robotics, coding workshops, cryptography, cybersecurity education, and computer vision. I learn by experimenting and often try to connect ideas across fields.</p>
+                        </article>
+                        <article id="learning">
+                            <h2>Currently learning</h2>
+                            <p>I am interested in exploring new technology fields and the intersections between them. I am also learning unfamiliar writing systems and cultures, including Chinese, Korean, and Japanese, but I am not fluent in those languages.</p>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <aside class="station-panel" id="station-panel" role="dialog" aria-modal="false" aria-labelledby="station-title" hidden>
+        <h2 id="station-title"></h2>
+        <div id="station-content"></div>
+        <button class="button secondary" id="station-close" type="button">Close</button>
+    </aside>
+
+    <footer class="site-footer">
+        <div class="footer-wrap page-shell">
+            <p>© 2026 Aylin Khidirli<br><small>SITE 1101 · Personal Portfolio</small></p>
+            <div class="footer-links"><a href="https://github.com/aylinkhidirli/personal-portfolio" rel="noopener noreferrer" target="_blank">GitHub repository</a><a href="contact.html">Contact</a></div>
+        </div>
+    </footer>
+    <script src="js/script.js"></script>
+    <script src="js/world.js"></script>
+</body>
+</html>
