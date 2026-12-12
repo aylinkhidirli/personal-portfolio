@@ -29,7 +29,8 @@
     const ISO_X = 0.58;
     const ISO_Y = 0.29;
     const TOWN_ZOOM = 0.56;
-    const PLAYER_CLEARANCE = 48;
+    const PLAYER_CLEARANCE = 150;
+    const FRONT_CLEARANCE = 280;
     const APPROACH_RADIUS = 190;
     const ARRIVAL_RADIUS = 78;
     const PLAYER_FRAME_WIDTH = 128;
@@ -68,7 +69,7 @@
             wall: "#f0d9b8",
             side: "#d8b98f",
             roof: "#b9654c",
-            door: { x: 455, y: 590 },
+            door: { x: 455, y: 870 },
             summary: "The school and library lead to my About page, with my education, skills, projects outside class, and experience.",
             href: "about.html"
         },
@@ -85,7 +86,7 @@
             wall: "#f4e3c9",
             side: "#d4c2a3",
             roof: "#688ca0",
-            door: { x: 1725, y: 575 },
+            door: { x: 1725, y: 850 },
             summary: "The Lab represents my three course projects: Logic Gates, Hour of AI, and Robotics. Open Projects for their real descriptions, images, tools, and videos.",
             href: "projects.html"
         },
@@ -104,7 +105,7 @@
             roof: "#bd7655",
             storefront: true,
             awning: "#a7654f",
-            door: { x: 460, y: 1905 },
+            door: { x: 460, y: 2180 },
             summary: "A quieter corner of town. My Interests page shares a little about what I enjoy outside my course work.",
             href: "interests.html"
         },
@@ -123,7 +124,7 @@
             roof: "#b77e61",
             storefront: true,
             awning: "#6d8d96",
-            door: { x: 2020, y: 1774 },
+            door: { x: 2020, y: 2050 },
             summary: "The post office points to my Contact page and its public ways to connect.",
             href: "contact.html"
         }
@@ -131,7 +132,7 @@
 
     const shops = [
         { x: 35, y: 500, width: 210, depth: 220, wallHeight: 118, roofHeight: 56, wall: "#ead8b8", side: "#c7b697", roof: "#a9624b", label: "FLOWER SHOP", storefront: true, awning: "#b96e5c" },
-        { x: 1945, y: 850, width: 205, depth: 245, wallHeight: 120, roofHeight: 58, wall: "#efdbbd", side: "#cbb79a", roof: "#678c9b", label: "TEA HOUSE", storefront: true, awning: "#71949a" },
+        { x: 1945, y: 500, width: 205, depth: 245, wallHeight: 120, roofHeight: 58, wall: "#efdbbd", side: "#cbb79a", roof: "#678c9b", label: "TEA HOUSE", storefront: true, awning: "#71949a" },
         { x: 850, y: 35, width: 250, depth: 175, wallHeight: 110, roofHeight: 52, wall: "#e9d8bd", side: "#c7b698", roof: "#af755b", label: "STATIONER", storefront: true, awning: "#b98757" }
     ];
 
@@ -162,10 +163,10 @@
     ];
 
     const paths = [
-        [ { x: 1100, y: 1100 }, { x: 880, y: 900 }, { x: 650, y: 740 }, { x: 455, y: 590 } ],
-        [ { x: 1100, y: 1100 }, { x: 1340, y: 900 }, { x: 1530, y: 740 }, { x: 1725, y: 575 } ],
-        [ { x: 1100, y: 1100 }, { x: 850, y: 1300 }, { x: 650, y: 1600 }, { x: 460, y: 1905 } ],
-        [ { x: 1100, y: 1100 }, { x: 1350, y: 1300 }, { x: 1590, y: 1500 }, { x: 1810, y: 1640 }, { x: 2020, y: 1774 } ],
+        [ { x: 1100, y: 1100 }, { x: 900, y: 950 }, { x: 810, y: 870 }, { x: 455, y: 870 } ],
+        [ { x: 1100, y: 1100 }, { x: 1350, y: 1000 }, { x: 1410, y: 900 }, { x: 1725, y: 850 } ],
+        [ { x: 1100, y: 1100 }, { x: 980, y: 1350 }, { x: 850, y: 1650 }, { x: 850, y: 2170 }, { x: 460, y: 2180 } ],
+        [ { x: 1100, y: 1100 }, { x: 1450, y: 1300 }, { x: 1650, y: 1600 }, { x: 1650, y: 2040 }, { x: 2020, y: 2050 } ],
         [ { x: 1100, y: 1100 }, { x: 1100, y: 850 } ]
     ];
 
@@ -175,7 +176,7 @@
         { x: 90, y: 960 }, { x: 120, y: 1250 }, { x: 785, y: 720 }, { x: 1980, y: 1330 },
         { x: 2130, y: 1480 }, { x: 125, y: 1780 }, { x: 710, y: 1880 }, { x: 1100, y: 2160 },
         { x: 1370, y: 2070 }, { x: 2020, y: 2100 }, { x: 900, y: 520 }, { x: 1340, y: 1700 },
-        { x: 900, y: 1520 }, { x: 650, y: 1080 }, { x: 1610, y: 1090 }, { x: 1940, y: 1150 }
+        { x: 900, y: 1700 }, { x: 650, y: 1080 }, { x: 1610, y: 1090 }, { x: 1940, y: 1150 }
     ];
 
     const grassPatches = [
@@ -843,7 +844,7 @@
         const frame = player.walking && Math.floor(player.animationTime / (running ? 115 : 170)) % 2 === 1 ? 1 : 0;
         const sourceX = player.direction * PLAYER_FRAME_WIDTH;
         const sourceY = frame * PLAYER_FRAME_HEIGHT;
-        const width = 80;
+        const width = 64;
         const height = width * PLAYER_FRAME_HEIGHT / PLAYER_FRAME_WIDTH;
         context.drawImage(
             playerSprite,
@@ -886,7 +887,7 @@
         const nearbyBuildingIds = activeDestination?.id;
         const items = [];
         for (const building of allBuildings) {
-            const foot = project(building.x + building.width / 2, building.y + building.depth);
+            const foot = project(building.x + building.width, building.y + building.depth);
             const destination = districts.find((item) => item.x === building.x && item.y === building.y);
             items.push({
                 depth: foot.y,
@@ -912,15 +913,19 @@
             depth: project(board.point.x, board.point.y).y,
             draw: () => drawGithubBoard(board.point, nearbyBuildingIds === "github")
         });
+        items.push({ depth: project(player.x, player.y).y, draw: drawPlayer });
+        if (activeDestination) {
+            items.push({
+                depth: project(activeDestination.point.x, activeDestination.point.y).y,
+                draw: () => drawActiveMarker(activeDestination, time)
+            });
+        }
 
         context.save();
         context.translate(-camera.x, -camera.y);
         context.scale(TOWN_ZOOM, TOWN_ZOOM);
         items.sort((first, second) => first.depth - second.depth);
         for (const item of items) item.draw();
-        // Keep the player visible where tall isometric facades overlap the depth plane.
-        drawPlayer();
-        drawActiveMarker(activeDestination, time);
         context.restore();
     }
 
@@ -934,14 +939,14 @@
     }
 
     function isBlocked(x, y) {
-        if (x < 42 || y < 42 || x > WORLD_SIZE - 42 || y > WORLD_SIZE - 42) return true;
+        if (x < 0 || y < 0 || x > WORLD_SIZE || y > WORLD_SIZE) return true;
         if (Math.hypot(x - WORLD_CENTER, y - WORLD_CENTER) > EARTH_RADIUS - PLAYER_CLEARANCE) return true;
         for (const building of allBuildings) {
             if (
                 x > building.x - PLAYER_CLEARANCE &&
                 x < building.x + building.width + PLAYER_CLEARANCE &&
                 y > building.y - PLAYER_CLEARANCE &&
-                y < building.y + building.depth + PLAYER_CLEARANCE
+                y < building.y + building.depth + FRONT_CLEARANCE
             ) return true;
         }
         for (const tree of trees) {
@@ -995,14 +1000,12 @@
             player.x = nextX;
         } else {
             player.vx = 0;
-            if (tapTarget) tapTarget = null;
         }
         if (!isBlocked(player.x, nextY)) {
             moved = moved || Math.abs(nextY - player.y) > 0.01;
             player.y = nextY;
         } else {
             player.vy = 0;
-            if (tapTarget) tapTarget = null;
         }
 
         const screenVx = (player.vx - player.vy) * ISO_X;
