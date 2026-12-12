@@ -23,10 +23,15 @@
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const WORLD_SIZE = 2200;
+    const WORLD_CENTER = WORLD_SIZE / 2;
+    const EARTH_RADIUS = 1450;
+    const EARTH_THICKNESS = 72;
     const ISO_X = 0.58;
     const ISO_Y = 0.29;
-    const TOWN_ZOOM = 0.78;
+    const TOWN_ZOOM = 0.56;
     const PLAYER_CLEARANCE = 48;
+    const APPROACH_RADIUS = 190;
+    const ARRIVAL_RADIUS = 78;
     const PLAYER_FRAME_WIDTH = 128;
     const PLAYER_FRAME_HEIGHT = 180;
     const playerSprite = new Image();
@@ -260,6 +265,33 @@
         context.restore();
     }
 
+    function drawBirds(time) {
+        const flock = [
+            { offset: 0, y: 0.035, scale: 1 },
+            { offset: 42, y: 0.065, scale: 0.72 },
+            { offset: 89, y: 0.045, scale: 0.55 }
+        ];
+        context.save();
+        context.strokeStyle = "rgba(54, 72, 81, 0.72)";
+        context.lineWidth = 2;
+        context.lineCap = "round";
+        for (const bird of flock) {
+            const travel = reducedMotion ? viewWidth * 0.55 + bird.offset : (time * 0.035 + bird.offset) % (viewWidth + 80) - 40;
+            const x = travel;
+            const y = viewHeight * bird.y;
+            context.save();
+            context.translate(x, y);
+            context.scale(bird.scale, bird.scale);
+            context.beginPath();
+            context.moveTo(-9, 1);
+            context.quadraticCurveTo(-4, -5, 0, 0);
+            context.quadraticCurveTo(5, -5, 10, 1);
+            context.stroke();
+            context.restore();
+        }
+        context.restore();
+    }
+
     function polygon(points, color, stroke = null) {
         context.beginPath();
         points.forEach((point, index) => {
@@ -276,42 +308,75 @@
         }
     }
 
-    function drawGround(time) {
-        const paving = context.createLinearGradient(0, 0, 0, viewHeight);
-        paving.addColorStop(0, "#c8baa1");
-        paving.addColorStop(1, "#ad9d83");
-        context.fillStyle = paving;
-        context.fillRect(0, 0, viewWidth, viewHeight);
-        const sky = context.createLinearGradient(0, 0, 0, viewHeight * 0.43);
-        sky.addColorStop(0, "#a9d8e6");
-        sky.addColorStop(1, "#d5e8dc");
+    function drawSky(time) {
+        const sky = context.createLinearGradient(0, 0, 0, viewHeight);
+        sky.addColorStop(0, "#8fc7df");
+        sky.addColorStop(0.62, "#c7e1e2");
+        sky.addColorStop(1, "#f2dfc2");
         context.fillStyle = sky;
-        context.fillRect(0, 0, viewWidth, viewHeight * 0.43);
-        context.fillStyle = "#b4c99d";
+        context.fillRect(0, 0, viewWidth, viewHeight);
+        context.fillStyle = "rgba(255, 238, 190, 0.62)";
         context.beginPath();
-        context.moveTo(0, viewHeight * 0.4);
-        context.quadraticCurveTo(viewWidth * 0.2, viewHeight * 0.12, viewWidth * 0.43, viewHeight * 0.39);
-        context.quadraticCurveTo(viewWidth * 0.65, viewHeight * 0.16, viewWidth, viewHeight * 0.37);
-        context.lineTo(viewWidth, viewHeight * 0.53);
-        context.quadraticCurveTo(viewWidth * 0.7, viewHeight * 0.39, viewWidth * 0.48, viewHeight * 0.54);
-        context.quadraticCurveTo(viewWidth * 0.19, viewHeight * 0.38, 0, viewHeight * 0.55);
-        context.closePath();
+        context.arc(viewWidth * 0.82, viewHeight * 0.18, 30, 0, Math.PI * 2);
         context.fill();
-
         if (!reducedMotion) {
             const cloudOffset = (time * 0.006) % (viewWidth + 180);
-            drawCloud((cloudOffset + 70) % (viewWidth + 140) - 70, viewHeight * 0.14, 0.8);
-            drawCloud((cloudOffset * 0.65 + viewWidth * 0.58) % (viewWidth + 160) - 80, viewHeight * 0.24, 0.55);
+            drawCloud((cloudOffset + 70) % (viewWidth + 140) - 70, viewHeight * 0.08, 0.8);
+            drawCloud((cloudOffset * 0.65 + viewWidth * 0.58) % (viewWidth + 160) - 80, viewHeight * 0.16, 0.55);
         } else {
-            drawCloud(viewWidth * 0.18, viewHeight * 0.14, 0.8);
-            drawCloud(viewWidth * 0.72, viewHeight * 0.24, 0.55);
+            drawCloud(viewWidth * 0.18, viewHeight * 0.08, 0.8);
+            drawCloud(viewWidth * 0.72, viewHeight * 0.16, 0.55);
         }
+        drawBirds(time);
+    }
 
+    function earthBoundary() {
+        const points = [];
+        for (let step = 0; step < 96; step += 1) {
+            const angle = (step / 96) * Math.PI * 2;
+            points.push(project(
+                WORLD_CENTER + Math.cos(angle) * EARTH_RADIUS,
+                WORLD_CENTER + Math.sin(angle) * EARTH_RADIUS
+            ));
+        }
+        return points;
+    }
+
+    function drawGround() {
         context.save();
         context.translate(-camera.x, -camera.y);
         context.scale(TOWN_ZOOM, TOWN_ZOOM);
+        const boundary = earthBoundary();
+        const underside = boundary.map((point) => ({ x: point.x, y: point.y + EARTH_THICKNESS }));
+        const center = project(WORLD_CENTER, WORLD_CENTER);
+        const edgeShade = context.createLinearGradient(0, center.y, 0, center.y + EARTH_THICKNESS);
+        edgeShade.addColorStop(0, "#856d51");
+        edgeShade.addColorStop(1, "#51463c");
+        polygon(underside, edgeShade);
+
+        const surface = context.createLinearGradient(0, center.y - EARTH_RADIUS * ISO_Y, 0, center.y + EARTH_RADIUS * ISO_Y);
+        surface.addColorStop(0, "#d0c2a8");
+        surface.addColorStop(0.6, "#bca98b");
+        surface.addColorStop(1, "#a38f70");
+        polygon(boundary, surface, "#e5d6b7");
+        context.strokeStyle = "rgba(245, 231, 201, 0.7)";
+        context.lineWidth = 8;
+        context.beginPath();
+        boundary.forEach((point, index) => {
+            if (index === 0) context.moveTo(point.x, point.y);
+            else context.lineTo(point.x, point.y);
+        });
+        context.closePath();
+        context.stroke();
+
+        const glow = context.createRadialGradient(center.x, center.y - 120, 30, center.x, center.y, EARTH_RADIUS * ISO_X);
+        glow.addColorStop(0, "rgba(255, 250, 230, 0.2)");
+        glow.addColorStop(1, "rgba(67, 57, 43, 0.16)");
+        polygon(boundary, glow);
+
         for (let x = 45; x < WORLD_SIZE; x += 105) {
             for (let y = 35; y < WORLD_SIZE; y += 82) {
+                if (Math.hypot(x - WORLD_CENTER, y - WORLD_CENTER) > EARTH_RADIUS) continue;
                 const point = project(x, y);
                 const shade = ((x * 3 + y * 5) % 4) / 100;
                 context.fillStyle = `rgba(84, 69, 53, ${0.08 + shade})`;
@@ -778,7 +843,7 @@
         const frame = player.walking && Math.floor(player.animationTime / (running ? 115 : 170)) % 2 === 1 ? 1 : 0;
         const sourceX = player.direction * PLAYER_FRAME_WIDTH;
         const sourceY = frame * PLAYER_FRAME_HEIGHT;
-        const width = 70;
+        const width = 80;
         const height = width * PLAYER_FRAME_HEIGHT / PLAYER_FRAME_WIDTH;
         context.drawImage(
             playerSprite,
@@ -812,7 +877,8 @@
     }
 
     function drawWorld(time) {
-        drawGround(time);
+        drawSky(time);
+        drawGround();
         drawGreenSpaces();
         drawPaths();
         drawPlaza();
@@ -869,6 +935,7 @@
 
     function isBlocked(x, y) {
         if (x < 42 || y < 42 || x > WORLD_SIZE - 42 || y > WORLD_SIZE - 42) return true;
+        if (Math.hypot(x - WORLD_CENTER, y - WORLD_CENTER) > EARTH_RADIUS - PLAYER_CLEARANCE) return true;
         for (const building of allBuildings) {
             if (
                 x > building.x - PLAYER_CLEARANCE &&
@@ -953,7 +1020,7 @@
         const maxX = Math.max(0, WORLD_SIZE * ISO_X * 2 * TOWN_ZOOM - viewWidth);
         const maxY = Math.max(0, WORLD_SIZE * ISO_Y * 2 * TOWN_ZOOM - viewHeight);
         const targetX = clamp(point.x * TOWN_ZOOM - viewWidth / 2, 0, maxX);
-        const targetY = clamp(point.y * TOWN_ZOOM - viewHeight * 0.52, 0, maxY);
+        const targetY = clamp(point.y * TOWN_ZOOM - viewHeight * 0.72, 0, maxY);
         const easing = 1 - Math.exp(-delta * 4.8);
         camera.x += (targetX - camera.x) * easing;
         camera.y += (targetY - camera.y) * easing;
@@ -961,7 +1028,7 @@
 
     function updateDestination() {
         let closest = null;
-        let distance = 80;
+        let distance = APPROACH_RADIUS;
         for (const destination of destinations) {
             const candidateDistance = screenDistance(player, destination.point);
             if (candidateDistance < distance) {
@@ -972,7 +1039,11 @@
         activeDestination = closest;
         if (interaction) {
             interaction.hidden = !closest;
-            if (closest && interactionLabel) interactionLabel.textContent = `${closest.title} is nearby`;
+            if (interactionLabel) {
+                interactionLabel.textContent = closest
+                    ? `${closest.title} ${distance <= ARRIVAL_RADIUS ? "is here" : "ahead"}`
+                    : "";
+            }
         }
         if (locationLabel) locationLabel.textContent = closest?.label || "Around town";
     }
