@@ -60,7 +60,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .eyebrow { display: inline-flex; align-items: center; gap: 0.55rem; margin: 0 0 1rem; color: var(--violet); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 .eyebrow::before { content: ""; width: 28px; height: 3px; border-radius: 99px; background: var(--pink); }
 h1, h2, h3 { font-family: "Fredoka", "Trebuchet MS", sans-serif; line-height: 1.04; }
-h1 { max-width: 750px; margin: 0; font-size: clamp(4.25rem, 10vw, 8.5rem); letter-spacing: -0.07em; }
+h2, h3, h4, h5, h6 { letter-spacing: 0.01em; }
+h1 { max-width: 750px; margin: 0; font-size: clamp(4.25rem, 8.75vw, 7.5rem); letter-spacing: -0.025em; }
 .hero h1 span { display: block; color: var(--violet); animation: letter-rise 800ms cubic-bezier(.2,.8,.2,1) both; }
 .hero h1 span:nth-child(2) { animation-delay: 90ms; color: var(--roof); }
 @keyframes letter-rise { from { opacity: 0; transform: translateY(24px) rotate(2deg); } to { opacity: 1; transform: translateY(0) rotate(0); } }
@@ -83,7 +84,7 @@ h1 { max-width: 750px; margin: 0; font-size: clamp(4.25rem, 10vw, 8.5rem); lette
 .quick-link span { color: var(--ink-muted); }
 .section { padding-block: clamp(4.5rem, 9vw, 8rem); }
 .section-heading { max-width: 720px; margin-bottom: 2.5rem; }
-.section-heading h1, .section-heading h2 { margin: 0 0 0.75rem; font-size: clamp(3rem, 8vw, 6.5rem); letter-spacing: -0.05em; }
+.section-heading h1, .section-heading h2 { margin: 0 0 0.75rem; font-size: clamp(3rem, 8vw, 6.5rem); letter-spacing: -0.02em; }
 .section-heading p { max-width: 620px; margin: 0; font-size: 1.12rem; }
 .reveal { opacity: 0; transform: translateY(18px); transition: 700ms cubic-bezier(.2,.7,.2,1); }
 .reveal.visible { opacity: 1; transform: translateY(0); }
@@ -231,7 +232,7 @@ h1 { max-width: 750px; margin: 0; font-size: clamp(4.25rem, 10vw, 8.5rem); lette
     .town-controls { align-items: flex-end; }
     .town-pad { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 46px); }
     .town-shortcuts { gap: 0.45rem; padding: 0.75rem; }
-    h1 { font-size: clamp(3.5rem, 20vw, 5.5rem); }
+    h1 { font-size: clamp(3.25rem, 13.5vw, 4.75rem); }
     .hero-art { min-height: 360px; }
     .portrait-frame { inset: 3% 4% 9%; box-shadow: 10px 10px 0 var(--blush), 15px 15px 0 var(--violet); }
     .orbit-note { left: 0; bottom: 5%; max-width: 160px; }
