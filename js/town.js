@@ -20,6 +20,7 @@
     const districtClose = document.querySelector("#town-district-close");
     const locationLabel = document.querySelector("#town-location");
     const runButton = document.querySelector(".town-run");
+    const lightingButtons = document.querySelectorAll("[data-town-mode]");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const WORLD_SIZE = 2200;
@@ -35,6 +36,7 @@
     const ARRIVAL_RADIUS = 78;
     const PLAYER_FRAME_WIDTH = 128;
     const PLAYER_FRAME_HEIGHT = 180;
+    let townMode = "day";
     const playerSprite = new Image();
     let spriteRequested = false;
     playerSprite.addEventListener("error", () => {
@@ -66,9 +68,13 @@
             depth: 320,
             wallHeight: 150,
             roofHeight: 75,
-            wall: "#f0d9b8",
-            side: "#d8b98f",
-            roof: "#b9654c",
+            wall: "#ead8bd",
+            side: "#b87559",
+            roof: "#a85240",
+            trim: "#f7e7c9",
+            facadeStyle: "brick",
+            signText: "ABOUT ME CAFE",
+            tower: { x: 0.1, y: 0.12, width: 112, depth: 88, height: 145, style: "clock" },
             door: { x: 455, y: 870 },
             summary: "The school and library lead to my About page, with my education, skills, projects outside class, and experience.",
             href: "about.html"
@@ -83,9 +89,12 @@
             depth: 330,
             wallHeight: 165,
             roofHeight: 78,
-            wall: "#f4e3c9",
-            side: "#d4c2a3",
-            roof: "#688ca0",
+            wall: "#d8e2df",
+            side: "#4b6478",
+            roof: "#617d91",
+            trim: "#f3e7d0",
+            facadeStyle: "plaster",
+            signText: "PROJECTS STUDIO",
             door: { x: 1725, y: 850 },
             summary: "The Lab represents my three course projects: Logic Gates, Hour of AI, and Robotics. Open Projects for their real descriptions, images, tools, and videos.",
             href: "projects.html"
@@ -100,9 +109,12 @@
             depth: 350,
             wallHeight: 145,
             roofHeight: 72,
-            wall: "#ead7ba",
-            side: "#ceb99b",
-            roof: "#bd7655",
+            wall: "#dfb88a",
+            side: "#aa5b46",
+            roof: "#b76147",
+            trim: "#f7e4c4",
+            facadeStyle: "brick",
+            signText: "INTERESTS GARDEN",
             storefront: true,
             awning: "#a7654f",
             door: { x: 460, y: 2180 },
@@ -119,9 +131,12 @@
             depth: 300,
             wallHeight: 150,
             roofHeight: 72,
-            wall: "#eadfc9",
-            side: "#cfc2a9",
-            roof: "#b77e61",
+            wall: "#40546e",
+            side: "#26384d",
+            roof: "#bb684b",
+            trim: "#f6dcb7",
+            facadeStyle: "brick",
+            signText: "CONTACT POST",
             storefront: true,
             awning: "#6d8d96",
             door: { x: 2020, y: 2050 },
@@ -131,9 +146,9 @@
     ];
 
     const shops = [
-        { x: 35, y: 500, width: 210, depth: 220, wallHeight: 118, roofHeight: 56, wall: "#ead8b8", side: "#c7b697", roof: "#a9624b", label: "FLOWER SHOP", storefront: true, awning: "#b96e5c" },
-        { x: 1945, y: 500, width: 205, depth: 245, wallHeight: 120, roofHeight: 58, wall: "#efdbbd", side: "#cbb79a", roof: "#678c9b", label: "TEA HOUSE", storefront: true, awning: "#71949a" },
-        { x: 850, y: 35, width: 250, depth: 175, wallHeight: 110, roofHeight: 52, wall: "#e9d8bd", side: "#c7b698", roof: "#af755b", label: "STATIONER", storefront: true, awning: "#b98757" }
+        { x: 35, y: 500, width: 210, depth: 220, wallHeight: 118, roofHeight: 56, wall: "#c57850", side: "#8f473d", roof: "#9c4a3a", trim: "#f8e2c5", facadeStyle: "brick", signText: "SKILLS WORKSHOP", label: "FLOWER SHOP", storefront: true, awning: "#7c3543" },
+        { x: 1945, y: 500, width: 205, depth: 245, wallHeight: 120, roofHeight: 58, wall: "#587189", side: "#34485e", roof: "#6d4650", trim: "#f3dfbf", facadeStyle: "plaster", signText: "ACHIEVEMENTS GALLERY", label: "TEA HOUSE", storefront: true, awning: "#385d4c" },
+        { x: 850, y: 35, width: 250, depth: 175, wallHeight: 110, roofHeight: 52, wall: "#e6d3b5", side: "#a8624b", roof: "#62798c", trim: "#f6e5cb", facadeStyle: "brick", signText: "RESUME BOOKSTORE", label: "STATIONER", storefront: true, awning: "#34485e", tower: { x: 0.66, y: 0.08, width: 86, depth: 74, height: 115, style: "spire" } }
     ];
 
     const allBuildings = [...districts, ...shops];
@@ -234,6 +249,39 @@
         const b = project(second.x, second.y);
         return Math.hypot(a.x - b.x, a.y - b.y) * TOWN_ZOOM;
     };
+    const lighting = {
+        day: {
+            sky: ["#83c3df", "#c5e1e3", "#f0dfc3"],
+            ground: ["#d0c2a8", "#bca98b", "#a38f70"],
+            grass: "#8fa779",
+            skyline: "rgba(54, 80, 99, 0.2)",
+            sun: "#ffe7ad"
+        },
+        golden: {
+            sky: ["#c87669", "#e7a477", "#f4d0a0"],
+            ground: ["#c6a37d", "#b3916e", "#96795e"],
+            grass: "#87916c",
+            skyline: "rgba(87, 67, 75, 0.28)",
+            sun: "#ffd17c"
+        },
+        night: {
+            sky: ["#182842", "#354b70", "#778397"],
+            ground: ["#657081", "#535d6c", "#424b5a"],
+            grass: "#62705f",
+            skyline: "rgba(24, 35, 57, 0.62)",
+            sun: "#f6e8bd"
+        }
+    };
+
+    function mixColor(color, tint, amount) {
+        const from = color.match(/[a-f\d]{2}/gi).map((part) => parseInt(part, 16));
+        const to = tint.match(/[a-f\d]{2}/gi).map((part) => parseInt(part, 16));
+        return `rgb(${from.map((part, index) => Math.round(part + (to[index] - part) * amount)).join(",")})`;
+    }
+
+    function currentLighting() {
+        return lighting[townMode];
+    }
 
     function resizeCanvas() {
         const bounds = canvas.getBoundingClientRect();
@@ -252,11 +300,11 @@
         playerSprite.src = "images/sprites/girl-spritesheet.png";
     }
 
-    function drawCloud(x, y, scale) {
+    function drawCloud(x, y, scale, color) {
         context.save();
         context.translate(x, y);
         context.scale(scale, scale);
-        context.fillStyle = "rgba(255, 249, 235, 0.7)";
+        context.fillStyle = color;
         context.beginPath();
         context.ellipse(0, 8, 41, 12, 0, 0, Math.PI * 2);
         context.ellipse(-22, 4, 17, 16, 0, 0, Math.PI * 2);
@@ -273,7 +321,7 @@
             { offset: 89, y: 0.045, scale: 0.55 }
         ];
         context.save();
-        context.strokeStyle = "rgba(54, 72, 81, 0.72)";
+        context.strokeStyle = townMode === "night" ? "rgba(233, 223, 199, 0.58)" : "rgba(54, 72, 81, 0.72)";
         context.lineWidth = 2;
         context.lineCap = "round";
         for (const bird of flock) {
@@ -310,25 +358,94 @@
     }
 
     function drawSky(time) {
+        const palette = currentLighting();
         const sky = context.createLinearGradient(0, 0, 0, viewHeight);
-        sky.addColorStop(0, "#8fc7df");
-        sky.addColorStop(0.62, "#c7e1e2");
-        sky.addColorStop(1, "#f2dfc2");
+        sky.addColorStop(0, palette.sky[0]);
+        sky.addColorStop(0.62, palette.sky[1]);
+        sky.addColorStop(1, palette.sky[2]);
         context.fillStyle = sky;
         context.fillRect(0, 0, viewWidth, viewHeight);
-        context.fillStyle = "rgba(255, 238, 190, 0.62)";
+        drawDistantSkyline();
+        context.fillStyle = townMode === "night" ? "rgba(244, 231, 195, 0.18)" : "rgba(255, 238, 190, 0.42)";
         context.beginPath();
-        context.arc(viewWidth * 0.82, viewHeight * 0.18, 30, 0, Math.PI * 2);
+        context.arc(viewWidth * 0.82 - camera.x * 0.025, viewHeight * (townMode === "golden" ? 0.23 : 0.17), townMode === "night" ? 37 : 34, 0, Math.PI * 2);
         context.fill();
+        context.fillStyle = palette.sun;
+        context.beginPath();
+        context.arc(viewWidth * 0.82 - camera.x * 0.025, viewHeight * (townMode === "golden" ? 0.23 : 0.17), townMode === "night" ? 20 : 23, 0, Math.PI * 2);
+        context.fill();
+        if (townMode === "night") {
+            for (let index = 0; index < 24; index += 1) {
+                const x = (index * 173 + 37) % Math.max(viewWidth, 1);
+                const y = (index * 47 + 19) % Math.max(viewHeight * 0.36, 1);
+                context.fillStyle = `rgba(255, 244, 211, ${0.24 + (index % 4) * 0.1})`;
+                context.beginPath();
+                context.arc(x, y, index % 5 === 0 ? 1.8 : 1.1, 0, Math.PI * 2);
+                context.fill();
+            }
+        }
+        const cloudColor = townMode === "night" ? "rgba(199, 210, 224, 0.22)" : townMode === "golden" ? "rgba(255, 228, 205, 0.66)" : "rgba(255, 249, 235, 0.7)";
         if (!reducedMotion) {
             const cloudOffset = (time * 0.006) % (viewWidth + 180);
-            drawCloud((cloudOffset + 70) % (viewWidth + 140) - 70, viewHeight * 0.08, 0.8);
-            drawCloud((cloudOffset * 0.65 + viewWidth * 0.58) % (viewWidth + 160) - 80, viewHeight * 0.16, 0.55);
+            drawCloud((cloudOffset + 70 - camera.x * 0.08) % (viewWidth + 140) - 70, viewHeight * 0.08 - camera.y * 0.025, 0.8, cloudColor);
+            drawCloud((cloudOffset * 0.65 + viewWidth * 0.58 - camera.x * 0.05) % (viewWidth + 160) - 80, viewHeight * 0.16 - camera.y * 0.018, 0.55, cloudColor);
         } else {
-            drawCloud(viewWidth * 0.18, viewHeight * 0.08, 0.8);
-            drawCloud(viewWidth * 0.72, viewHeight * 0.16, 0.55);
+            drawCloud(viewWidth * 0.18, viewHeight * 0.08, 0.8, cloudColor);
+            drawCloud(viewWidth * 0.72, viewHeight * 0.16, 0.55, cloudColor);
         }
-        drawBirds(time);
+        if (townMode !== "night") {
+            drawBirds(time);
+        }
+    }
+
+    function drawDistantSkyline() {
+        const baseline = viewHeight * 0.37 - camera.y * 0.035;
+        const period = 270;
+        const offset = ((-camera.x * 0.12) % period + period) % period;
+        context.save();
+        context.fillStyle = currentLighting().skyline;
+        for (let index = -1; index < Math.ceil(viewWidth / period) + 2; index += 1) {
+            const x = index * period + offset;
+            const width = 64 + (index % 3 + 3) % 3 * 18;
+            const height = 48 + (index % 4 + 4) % 4 * 13;
+            context.fillRect(x, baseline - height, width, height);
+            context.beginPath();
+            context.moveTo(x - 9, baseline - height);
+            context.lineTo(x + width / 2, baseline - height - 19);
+            context.lineTo(x + width + 9, baseline - height);
+            context.closePath();
+            context.fill();
+            if (index % 3 === 0) {
+                context.fillRect(x + width * 0.67, baseline - height - 66, 11, 66);
+                context.beginPath();
+                context.moveTo(x + width * 0.67 - 9, baseline - height - 66);
+                context.lineTo(x + width * 0.67 + 5.5, baseline - height - 92);
+                context.lineTo(x + width * 0.67 + 20, baseline - height - 66);
+                context.closePath();
+                context.fill();
+            }
+        }
+        context.restore();
+    }
+
+    function drawAutumnLeaves(time) {
+        if (reducedMotion) return;
+        const colors = ["#c76d4b", "#df9a58", "#b44f45", "#d9b866"];
+        for (let index = 0; index < 11; index += 1) {
+            const seed = index * 137.5;
+            const travel = (time * (0.012 + (index % 3) * 0.003) + seed) % (viewHeight + 80);
+            const x = (seed + Math.sin(time * 0.0007 + index) * 28 - camera.x * 0.035) % (viewWidth + 40);
+            context.save();
+            context.translate((x + viewWidth + 40) % (viewWidth + 40), travel - 40);
+            context.rotate(Math.sin(time * 0.001 + index) * 0.8);
+            context.fillStyle = colors[index % colors.length];
+            context.beginPath();
+            context.moveTo(0, -5);
+            context.quadraticCurveTo(8, -2, 0, 6);
+            context.quadraticCurveTo(-8, -2, 0, -5);
+            context.fill();
+            context.restore();
+        }
     }
 
     function earthBoundary() {
@@ -351,14 +468,15 @@
         const underside = boundary.map((point) => ({ x: point.x, y: point.y + EARTH_THICKNESS }));
         const center = project(WORLD_CENTER, WORLD_CENTER);
         const edgeShade = context.createLinearGradient(0, center.y, 0, center.y + EARTH_THICKNESS);
-        edgeShade.addColorStop(0, "#856d51");
-        edgeShade.addColorStop(1, "#51463c");
+        edgeShade.addColorStop(0, townMode === "night" ? "#303b4f" : "#856d51");
+        edgeShade.addColorStop(1, townMode === "night" ? "#1f2a3c" : "#51463c");
         polygon(underside, edgeShade);
 
         const surface = context.createLinearGradient(0, center.y - EARTH_RADIUS * ISO_Y, 0, center.y + EARTH_RADIUS * ISO_Y);
-        surface.addColorStop(0, "#d0c2a8");
-        surface.addColorStop(0.6, "#bca98b");
-        surface.addColorStop(1, "#a38f70");
+        const groundColors = currentLighting().ground;
+        surface.addColorStop(0, groundColors[0]);
+        surface.addColorStop(0.6, groundColors[1]);
+        surface.addColorStop(1, groundColors[2]);
         polygon(boundary, surface, "#e5d6b7");
         context.strokeStyle = "rgba(245, 231, 201, 0.7)";
         context.lineWidth = 8;
@@ -371,8 +489,8 @@
         context.stroke();
 
         const glow = context.createRadialGradient(center.x, center.y - 120, 30, center.x, center.y, EARTH_RADIUS * ISO_X);
-        glow.addColorStop(0, "rgba(255, 250, 230, 0.2)");
-        glow.addColorStop(1, "rgba(67, 57, 43, 0.16)");
+        glow.addColorStop(0, townMode === "night" ? "rgba(198, 208, 226, 0.08)" : "rgba(255, 250, 230, 0.2)");
+        glow.addColorStop(1, townMode === "night" ? "rgba(14, 23, 39, 0.28)" : "rgba(67, 57, 43, 0.16)");
         polygon(boundary, glow);
 
         for (let x = 45; x < WORLD_SIZE; x += 105) {
@@ -380,7 +498,9 @@
                 if (Math.hypot(x - WORLD_CENTER, y - WORLD_CENTER) > EARTH_RADIUS) continue;
                 const point = project(x, y);
                 const shade = ((x * 3 + y * 5) % 4) / 100;
-                context.fillStyle = `rgba(84, 69, 53, ${0.08 + shade})`;
+                context.fillStyle = townMode === "night"
+                    ? `rgba(220, 216, 199, ${0.04 + shade * 0.45})`
+                    : `rgba(84, 69, 53, ${0.08 + shade})`;
                 context.beginPath();
                 context.ellipse(point.x, point.y, 7, 3.2, 0, 0, Math.PI * 2);
                 context.fill();
@@ -393,6 +513,7 @@
         context.save();
         context.translate(-camera.x, -camera.y);
         context.scale(TOWN_ZOOM, TOWN_ZOOM);
+        const grassColor = currentLighting().grass;
         for (const patch of grassPatches) {
             const points = [
                 project(patch.x - patch.width * 0.46, patch.y - patch.depth * 0.12),
@@ -403,9 +524,9 @@
                 project(patch.x - patch.width * 0.12, patch.y + patch.depth * 0.5),
                 project(patch.x - patch.width * 0.48, patch.y + patch.depth * 0.2)
             ];
-            polygon(points, "#8fa779", "rgba(78, 105, 68, 0.24)");
+            polygon(points, grassColor, townMode === "night" ? "rgba(36, 46, 60, 0.34)" : "rgba(78, 105, 68, 0.24)");
             const center = project(patch.x, patch.y);
-            context.fillStyle = "rgba(204, 219, 171, 0.18)";
+            context.fillStyle = townMode === "night" ? "rgba(209, 195, 154, 0.08)" : "rgba(204, 219, 171, 0.18)";
             context.beginPath();
             context.ellipse(center.x, center.y, patch.width * ISO_X * 0.21, patch.depth * ISO_Y * 0.2, 0, 0, Math.PI * 2);
             context.fill();
@@ -492,6 +613,12 @@
         const depth = building.depth;
         const wallHeight = building.wallHeight;
         const roofHeight = building.roofHeight;
+        const nightTint = townMode === "night" ? 0.48 : 0;
+        const goldenTint = townMode === "golden" ? 0.12 : 0;
+        const wall = mixColor(building.wall, townMode === "night" ? "#1b2940" : "#df9866", nightTint || goldenTint);
+        const side = mixColor(building.side, townMode === "night" ? "#152338" : "#df9866", nightTint || goldenTint);
+        const roof = mixColor(building.roof, townMode === "night" ? "#18243a" : "#df9866", nightTint || goldenTint * 0.65);
+        const trim = townMode === "night" ? mixColor(building.trim, "#a9b5c5", 0.28) : building.trim;
         const p0 = project(x, y);
         const p1 = project(x + width, y);
         const p2 = project(x + width, y + depth);
@@ -508,14 +635,19 @@
         context.ellipse((p0.x + p2.x) / 2 + 10, (p0.y + p2.y) / 2 + 13, width * ISO_X * 0.8, depth * ISO_Y * 0.72, 0, 0, Math.PI * 2);
         context.fill();
 
-        polygon([p1, p2, t2, t1], building.side);
-        polygon([p3, p2, t2, t3], building.wall);
-        polygon([t0, t1, t2, t3], building.roof);
-        polygon([t0, t1, ridgeB, ridgeA], building.roof, "rgba(81, 57, 48, 0.3)");
-        polygon([ridgeA, ridgeB, t2, t3], building.roof, "rgba(81, 57, 48, 0.3)");
+        polygon([p1, p2, t2, t1], side);
+        polygon([p3, p2, t2, t3], wall);
+        drawFacadeTexture(building, p3, p2, t2, t3, trim);
 
-        context.strokeStyle = "rgba(83, 66, 54, 0.25)";
-        context.lineWidth = 1;
+        const baseLeft = project(x, y + depth, 15);
+        const baseRight = project(x + width, y + depth, 15);
+        polygon([p3, p2, baseRight, baseLeft], mixColor(side, "#362c35", townMode === "night" ? 0.22 : 0.08));
+        polygon([t0, t1, t2, t3], roof);
+        polygon([t0, t1, ridgeB, ridgeA], roof, mixColor(trim, "#6a4650", 0.24));
+        polygon([ridgeA, ridgeB, t2, t3], mixColor(roof, "#5e4148", 0.16), "rgba(81, 57, 48, 0.3)");
+
+        context.strokeStyle = townMode === "night" ? "rgba(230, 218, 196, 0.16)" : "rgba(83, 66, 54, 0.25)";
+        context.lineWidth = 1.3;
         for (const fraction of [0.2, 0.4, 0.6, 0.8]) {
             const roofLeft = {
                 x: t0.x + (ridgeA.x - t0.x) * fraction,
@@ -545,42 +677,67 @@
             context.stroke();
         }
 
-        context.strokeStyle = "rgba(255, 245, 220, 0.55)";
-        context.lineWidth = 2;
+        context.strokeStyle = trim;
+        context.lineWidth = 3;
         context.beginPath();
         context.moveTo(t0.x, t0.y);
         context.lineTo(t1.x, t1.y);
         context.lineTo(ridgeB.x, ridgeB.y);
         context.stroke();
 
-        const corniceFront = project(x, y + depth, wallHeight * 0.48);
-        const corniceSide = project(x + width, y, wallHeight * 0.48);
-        const corniceCorner = project(x + width, y + depth, wallHeight * 0.48);
-        context.strokeStyle = "rgba(255, 242, 216, 0.55)";
-        context.lineWidth = 3;
-        context.beginPath();
-        context.moveTo(corniceFront.x, corniceFront.y);
-        context.lineTo(corniceCorner.x, corniceCorner.y);
-        context.lineTo(corniceSide.x, corniceSide.y);
-        context.stroke();
+        for (const floor of [0.52, 0.98]) {
+            const corniceFront = project(x, y + depth, wallHeight * floor);
+            const corniceSide = project(x + width, y, wallHeight * floor);
+            const corniceCorner = project(x + width, y + depth, wallHeight * floor);
+            context.strokeStyle = trim;
+            context.globalAlpha = floor === 0.98 ? 0.9 : 0.5;
+            context.lineWidth = floor === 0.98 ? 5 : 3;
+            context.beginPath();
+            context.moveTo(corniceFront.x, corniceFront.y);
+            context.lineTo(corniceCorner.x, corniceCorner.y);
+            context.lineTo(corniceSide.x, corniceSide.y);
+            context.stroke();
+        }
+        context.globalAlpha = 1;
 
-        for (const height of [wallHeight * 0.7, wallHeight * 0.28]) {
+        if (building.tower) drawTower(building, building.tower, wall, side, roof, trim);
+
+        for (const height of [wallHeight * 0.78, wallHeight * 0.4]) {
             for (const fraction of [0.23, 0.77]) {
                 const frontWindow = project(x + width * fraction, y + depth, height);
                 const sideWindow = project(x + width, y + depth * fraction, height);
-                drawWindow(frontWindow, 17, 24, nearby, building.storefront);
-                drawWindow(sideWindow, 17, 24, nearby, building.storefront);
+                const windowWidth = width < 270 ? 16 : 21;
+                drawWindow(frontWindow, windowWidth, 27, nearby, building.storefront, trim);
+                drawWindow(sideWindow, windowWidth, 27, nearby, building.storefront, trim);
+            }
+        }
+
+        if (building.storefront) {
+            for (const fraction of [0.27, 0.73]) {
+                const display = project(x + width * fraction, y + depth, wallHeight * 0.08);
+                drawWindow(display, Math.min(40, width * 0.16), wallHeight * 0.37, nearby, true, trim);
             }
         }
 
         const door = project(x + width / 2, y + depth + 1);
-        context.fillStyle = nearby ? "#503a3d" : "#6f5146";
+        context.fillStyle = nearby ? "#33253c" : "#4f3c3b";
+        context.shadowColor = townMode === "night" || nearby ? "#ffd78b" : "transparent";
+        context.shadowBlur = townMode === "night" || nearby ? 12 : 0;
         context.beginPath();
-        context.roundRect(door.x - 10, door.y - 36, 20, 37, [8, 8, 0, 0]);
+        context.roundRect(door.x - 13, door.y - 43, 26, 44, [13, 13, 0, 0]);
         context.fill();
+        context.shadowBlur = 0;
+        context.strokeStyle = trim;
+        context.lineWidth = 2;
+        context.stroke();
+        context.fillStyle = townMode === "night" ? "#f5ca7a" : "#99bdbe";
+        context.fillRect(door.x - 8, door.y - 35, 16, 18);
+        context.strokeStyle = mixColor(trim, "#604c4a", 0.28);
+        context.lineWidth = 1.5;
+        context.strokeRect(door.x - 8, door.y - 35, 16, 18);
         context.fillStyle = "#e3bd78";
         context.beginPath();
-        context.arc(door.x + 5, door.y - 17, 1.8, 0, Math.PI * 2);
+        context.arc(door.x + 8, door.y - 12, 2.2, 0, Math.PI * 2);
         context.fill();
 
         if (building.storefront) {
@@ -590,42 +747,161 @@
         }
 
         const chimney = project(x + width * 0.79, y + depth * 0.2, wallHeight + roofHeight * 0.52);
-        context.fillStyle = "#9e6552";
+        context.fillStyle = mixColor("#9e6552", townMode === "night" ? "#263448" : "#df9866", townMode === "night" ? 0.45 : goldenTint);
         context.fillRect(chimney.x - 6, chimney.y - 23, 12, 24);
         context.fillStyle = "#b77a61";
         context.fillRect(chimney.x - 8, chimney.y - 25, 16, 4);
 
-        if (building.label) {
-            drawSign(project(x + width / 2, y + depth + 10, 45), building.label);
+        if (building.signText || building.label) {
+            drawSign(project(x + width / 2, y + depth + 10, wallHeight * 0.53), building.signText || building.label, trim, roof);
         }
     }
 
-    function drawWindow(point, width, height, nearby, flowerBox) {
-        context.fillStyle = "#f4e3c9";
-        context.fillRect(point.x - width / 2 - 3, point.y - height - 3, width + 6, height + 6);
-        context.fillStyle = nearby ? "#93c0c4" : "#83aeb7";
-        context.fillRect(point.x - width / 2, point.y - height, width, height);
-        context.fillStyle = "#627b83";
-        context.fillRect(point.x - width / 2 - 6, point.y - height, 4, height);
-        context.fillRect(point.x + width / 2 + 2, point.y - height, 4, height);
-        context.strokeStyle = "#f7e9d2";
-        context.lineWidth = 1.5;
-        context.strokeRect(point.x - width / 2, point.y - height, width, height);
+    function drawFacadeTexture(building, lowerLeft, lowerRight, upperRight, upperLeft, trim) {
+        context.save();
         context.beginPath();
-        context.moveTo(point.x, point.y - height);
+        context.moveTo(lowerLeft.x, lowerLeft.y);
+        context.lineTo(lowerRight.x, lowerRight.y);
+        context.lineTo(upperRight.x, upperRight.y);
+        context.lineTo(upperLeft.x, upperLeft.y);
+        context.closePath();
+        context.clip();
+        context.strokeStyle = townMode === "night" ? "rgba(235, 220, 190, 0.18)" : "rgba(95, 60, 48, 0.2)";
+        context.lineWidth = 1;
+        const step = building.facadeStyle === "brick" ? 18 : 28;
+        for (let height = step; height < building.wallHeight; height += step) {
+            const left = project(building.x, building.y + building.depth, height);
+            const right = project(building.x + building.width, building.y + building.depth, height);
+            context.beginPath();
+            context.moveTo(left.x, left.y);
+            context.lineTo(right.x, right.y);
+            context.stroke();
+            if (building.facadeStyle === "brick") {
+                const offset = Math.floor(height / step) % 2 ? 0.12 : 0;
+                for (let fraction = offset + 0.16; fraction < 0.96; fraction += 0.22) {
+                    const seam = project(building.x + building.width * fraction, building.y + building.depth, height - step * 0.65);
+                    const seamTop = project(building.x + building.width * fraction, building.y + building.depth, height);
+                    context.beginPath();
+                    context.moveTo(seam.x, seam.y);
+                    context.lineTo(seamTop.x, seamTop.y);
+                    context.stroke();
+                }
+            }
+        }
+        if (building.facadeStyle !== "brick") {
+            context.strokeStyle = mixColor(trim, "#715c53", townMode === "night" ? 0.35 : 0.2);
+            context.lineWidth = 2;
+            for (const fraction of [0.08, 0.92]) {
+                const base = project(building.x + building.width * fraction, building.y + building.depth, 12);
+                const top = project(building.x + building.width * fraction, building.y + building.depth, building.wallHeight - 8);
+                context.beginPath();
+                context.moveTo(base.x, base.y);
+                context.lineTo(top.x, top.y);
+                context.stroke();
+            }
+        }
+        context.restore();
+    }
+
+    function drawTower(building, tower, wall, side, roof, trim) {
+        const x = building.x + building.width * tower.x;
+        const y = building.y + building.depth * tower.y;
+        const width = tower.width;
+        const depth = tower.depth;
+        const baseHeight = building.wallHeight + building.roofHeight * 0.55;
+        const topHeight = baseHeight + tower.height;
+        const b0 = project(x, y, baseHeight);
+        const b1 = project(x + width, y, baseHeight);
+        const b2 = project(x + width, y + depth, baseHeight);
+        const b3 = project(x, y + depth, baseHeight);
+        const t0 = project(x, y, topHeight);
+        const t1 = project(x + width, y, topHeight);
+        const t2 = project(x + width, y + depth, topHeight);
+        const t3 = project(x, y + depth, topHeight);
+        const peak = project(x + width / 2, y + depth / 2, topHeight + (tower.style === "clock" ? 38 : 68));
+        polygon([b1, b2, t2, t1], side);
+        polygon([b3, b2, t2, t3], wall);
+        polygon([t0, t1, peak], roof);
+        polygon([t1, t2, peak], mixColor(roof, "#694850", 0.2));
+        polygon([t2, t3, peak], roof);
+        polygon([t3, t0, peak], mixColor(roof, "#694850", 0.16));
+        context.strokeStyle = trim;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(t0.x, t0.y);
+        context.lineTo(peak.x, peak.y);
+        context.lineTo(t2.x, t2.y);
+        context.stroke();
+        if (tower.style === "clock") {
+            const clock = project(x + width / 2, y + depth, baseHeight + tower.height * 0.58);
+            context.fillStyle = "#f8edda";
+            context.strokeStyle = "#684b45";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.arc(clock.x, clock.y - 15, 13, 0, Math.PI * 2);
+            context.fill();
+            context.stroke();
+            context.strokeStyle = "#563c45";
+            context.lineWidth = 1.5;
+            context.beginPath();
+            context.moveTo(clock.x, clock.y - 15);
+            context.lineTo(clock.x, clock.y - 23);
+            context.moveTo(clock.x, clock.y - 15);
+            context.lineTo(clock.x + 6, clock.y - 13);
+            context.stroke();
+        } else {
+            const aperture = project(x + width / 2, y + depth, baseHeight + tower.height * 0.45);
+            drawWindow(aperture, 15, 28, false, false, trim);
+        }
+    }
+
+    function drawWindow(point, width, height, nearby, flowerBox, trim) {
+        const radius = Math.min(width * 0.48, height * 0.3);
+        const left = point.x - width / 2;
+        const top = point.y - height;
+        const warm = townMode === "night" || (townMode === "golden" && flowerBox);
+        const glass = warm ? "#ffd27a" : nearby ? "#9cc8c6" : "#85adb6";
+        context.save();
+        context.shadowColor = warm ? "rgba(255, 203, 111, 0.8)" : "transparent";
+        context.shadowBlur = warm ? (townMode === "night" ? 11 : 5) : 0;
+        context.fillStyle = mixColor(trim, "#5e4d4a", townMode === "night" ? 0.05 : 0.16);
+        context.beginPath();
+        context.moveTo(left - 3, point.y + 2);
+        context.lineTo(left - 3, top + radius);
+        context.quadraticCurveTo(left - 3, top - 3, point.x, top - 3);
+        context.quadraticCurveTo(point.x + width / 2 + 3, top - 3, point.x + width / 2 + 3, top + radius);
+        context.lineTo(point.x + width / 2 + 3, point.y + 2);
+        context.closePath();
+        context.fill();
+        context.fillStyle = glass;
+        context.beginPath();
+        context.moveTo(left, point.y);
+        context.lineTo(left, top + radius);
+        context.quadraticCurveTo(left, top, point.x, top);
+        context.quadraticCurveTo(point.x + width / 2, top, point.x + width / 2, top + radius);
+        context.lineTo(point.x + width / 2, point.y);
+        context.closePath();
+        context.fill();
+        context.shadowBlur = 0;
+        context.strokeStyle = trim;
+        context.lineWidth = Math.max(1.3, width * 0.07);
+        context.beginPath();
+        context.moveTo(point.x, top + 1);
         context.lineTo(point.x, point.y);
-        context.moveTo(point.x - width / 2, point.y - height / 2);
-        context.lineTo(point.x + width / 2, point.y - height / 2);
+        context.moveTo(left, point.y - height * 0.42);
+        context.lineTo(point.x + width / 2, point.y - height * 0.42);
         context.stroke();
         if (flowerBox) {
             context.fillStyle = "#8b6045";
-            context.fillRect(point.x - width / 2 - 2, point.y + 2, width + 4, 4);
+            context.fillRect(left - 3, point.y + 3, width + 6, 5);
             context.fillStyle = "#79a36a";
-            context.beginPath();
-            context.arc(point.x - 3, point.y, 3, 0, Math.PI * 2);
-            context.arc(point.x + 4, point.y + 1, 3, 0, Math.PI * 2);
-            context.fill();
+            for (const offset of [-width * 0.25, 0, width * 0.25]) {
+                context.beginPath();
+                context.arc(point.x + offset, point.y, 2.5, 0, Math.PI * 2);
+                context.fill();
+            }
         }
+        context.restore();
     }
 
     function drawAwning(building, wallHeight) {
@@ -635,8 +911,9 @@
         const right = project(centerX + width / 2, building.y + building.depth, wallHeight * 0.43);
         const outerRight = project(centerX + width / 2, building.y + building.depth + 42, wallHeight * 0.36);
         const outerLeft = project(centerX - width / 2, building.y + building.depth + 42, wallHeight * 0.36);
-        polygon([left, right, outerRight, outerLeft], building.awning);
-        context.strokeStyle = "#fff1d7";
+        const awningColor = mixColor(building.awning, townMode === "night" ? "#18243a" : "#df9866", townMode === "night" ? 0.38 : townMode === "golden" ? 0.1 : 0);
+        polygon([left, right, outerRight, outerLeft], awningColor);
+        context.strokeStyle = townMode === "night" ? "rgba(255, 226, 179, 0.78)" : "#fff1d7";
         context.lineWidth = 4;
         for (let stripe = 1; stripe < 6; stripe += 2) {
             const amount = stripe / 6;
@@ -678,21 +955,25 @@
         }
     }
 
-    function drawSign(point, text) {
+    function drawSign(point, text, trim = "#fff4df", roof = "#765b4a") {
         context.save();
-        context.font = "700 9px Trebuchet MS, sans-serif";
-        const width = context.measureText(text).width + 15;
-        context.fillStyle = "#fff4df";
-        context.strokeStyle = "#765b4a";
-        context.lineWidth = 1;
+        context.font = "700 10px Trebuchet MS, sans-serif";
+        const width = Math.min(166, context.measureText(text).width + 18);
+        context.fillStyle = "rgba(46, 37, 39, 0.22)";
         context.beginPath();
-        context.roundRect(point.x - width / 2, point.y - 12, width, 16, 4);
+        context.roundRect(point.x - width / 2 + 3, point.y - 12 + 4, width, 21, 4);
+        context.fill();
+        context.fillStyle = mixColor(trim, "#f5e1bc", townMode === "night" ? 0.18 : 0);
+        context.strokeStyle = mixColor(roof, "#352c3b", townMode === "night" ? 0.24 : 0);
+        context.lineWidth = 2;
+        context.beginPath();
+        context.roundRect(point.x - width / 2, point.y - 14, width, 21, 4);
         context.fill();
         context.stroke();
-        context.fillStyle = "#4a3544";
+        context.fillStyle = townMode === "night" ? "#2d3442" : "#4a3544";
         context.textAlign = "center";
         context.textBaseline = "middle";
-        context.fillText(text, point.x, point.y - 4);
+        context.fillText(text, point.x, point.y - 4, width - 8);
         context.restore();
     }
 
@@ -708,11 +989,18 @@
         context.roundRect(point.x - 6, point.y - 46, 12, 49, 5);
         context.fill();
 
+        const treePalettes = [
+            ["#5c8b59", "#6d9b63", "#82a96d", "#92b374"],
+            ["#b45f43", "#d1834f", "#c77548", "#e0a35f"],
+            ["#668a56", "#b87948", "#d09250", "#a95043"],
+            ["#658c5b", "#7d9a62", "#bb7350", "#d9a45b"]
+        ];
+        const colors = treePalettes[Math.abs(Math.floor(tree.x + tree.y)) % treePalettes.length];
         const clusters = [
-            { x: -18, y: -58, radius: 25, color: "#5c8b59" },
-            { x: 13, y: -64, radius: 28, color: "#6d9b63" },
-            { x: -4, y: -83, radius: 27, color: "#82a96d" },
-            { x: 22, y: -86, radius: 19, color: "#92b374" }
+            { x: -18, y: -58, radius: 25, color: colors[0] },
+            { x: 13, y: -64, radius: 28, color: colors[1] },
+            { x: -4, y: -83, radius: 27, color: colors[2] },
+            { x: 22, y: -86, radius: 19, color: colors[3] }
         ];
         for (const cluster of clusters) {
             context.fillStyle = cluster.color;
@@ -720,7 +1008,7 @@
             context.arc(point.x + cluster.x, point.y + cluster.y, cluster.radius, 0, Math.PI * 2);
             context.fill();
         }
-        context.fillStyle = "rgba(241, 220, 165, 0.44)";
+        context.fillStyle = townMode === "night" ? "rgba(255, 218, 147, 0.42)" : "rgba(241, 220, 165, 0.44)";
         context.beginPath();
         context.arc(point.x - 11, point.y - 91, 6, 0, Math.PI * 2);
         context.fill();
@@ -749,26 +1037,29 @@
 
     function drawLamp(lamp, time) {
         const point = project(lamp.x, lamp.y);
-        const closeToPlayer = Math.hypot(lamp.x - player.x, lamp.y - player.y) < 190;
-        const glow = !reducedMotion && closeToPlayer && Math.floor(time / 650) % 2 === 0;
-        if (glow) {
-            context.fillStyle = "rgba(255, 214, 131, 0.16)";
+        const lit = townMode !== "day";
+        const nearby = Math.hypot(lamp.x - player.x, lamp.y - player.y) < 190;
+        if (lit || (nearby && !reducedMotion)) {
+            const glow = context.createRadialGradient(point.x, point.y - 54, 2, point.x, point.y - 54, townMode === "night" ? 70 : 48);
+            glow.addColorStop(0, townMode === "night" ? "rgba(255, 201, 111, 0.4)" : "rgba(255, 214, 131, 0.25)");
+            glow.addColorStop(1, "rgba(255, 190, 94, 0)");
+            context.fillStyle = glow;
             context.beginPath();
-            context.arc(point.x, point.y - 48, 31, 0, Math.PI * 2);
+            context.arc(point.x, point.y - 54, townMode === "night" ? 70 : 48, 0, Math.PI * 2);
             context.fill();
         }
         context.fillStyle = "rgba(58, 52, 48, 0.18)";
         context.beginPath();
         context.ellipse(point.x + 4, point.y + 3, 11, 4, 0, 0, Math.PI * 2);
         context.fill();
-        context.fillStyle = "#493f43";
+        context.fillStyle = townMode === "night" ? "#252c39" : "#493f43";
         context.fillRect(point.x - 2, point.y - 45, 4, 45);
         context.fillRect(point.x - 8, point.y - 47, 16, 4);
-        context.fillStyle = "#4d4244";
+        context.fillStyle = townMode === "night" ? "#252c39" : "#4d4244";
         context.beginPath();
         context.roundRect(point.x - 8, point.y - 65, 16, 19, [5, 5, 3, 3]);
         context.fill();
-        context.fillStyle = "#f4d28a";
+        context.fillStyle = lit ? "#ffd175" : "#f4d28a";
         context.beginPath();
         context.roundRect(point.x - 4, point.y - 61, 8, 10, 3);
         context.fill();
@@ -927,6 +1218,7 @@
         items.sort((first, second) => first.depth - second.depth);
         for (const item of items) item.draw();
         context.restore();
+        drawAutumnLeaves(time);
     }
 
     function moveVectorFromScreen(x, y) {
@@ -1163,6 +1455,14 @@
     document.addEventListener("visibilitychange", refreshLoop);
     interactButton?.addEventListener("click", showDestination);
     districtClose?.addEventListener("click", closeDestination);
+    lightingButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            townMode = button.dataset.townMode;
+            lightingButtons.forEach((choice) => {
+                choice.setAttribute("aria-pressed", String(choice === button));
+            });
+        });
+    });
     runButton?.addEventListener("pointerdown", (event) => {
         event.preventDefault();
         running = true;
