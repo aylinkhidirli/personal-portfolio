@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Walk around Aylin's original illustrated portfolio town.">
+    <title>Explore the Town | Aylin Khidirli</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="town">
+    <a class="skip-link" href="#main">Skip to town controls</a>
+    <header class="site-header">
+        <nav class="nav-wrap" aria-label="Main navigation">
+            <a class="brand" href="index.html" aria-label="Aylin's portfolio home"><span class="brand-mark" aria-hidden="true">A</span><span>Aylin</span></a>
+            <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-list" aria-label="Open navigation menu"><span></span></button>
+            <ul class="nav-links" id="nav-list">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="about.html">About</a></li>
+                <li><a href="projects.html">Projects</a></li>
+                <li><a href="interests.html">Interests</a></li>
+                <li><a href="contact.html">Contact</a></li>
+                <li><a href="https://github.com/aylinkhidirli/personal-portfolio" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+                <li><a href="town.html" aria-current="page">Play the town</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main" class="town-shell">
+        <section class="town-intro" aria-labelledby="town-title">
+            <div>
+                <p class="eyebrow">A small place to explore</p>
+                <h1 id="town-title">The Town</h1>
+                <p>Walk the paths and look around. The buildings are landmarks for the places in my portfolio.</p>
+            </div>
+            <a class="button secondary" href="index.html">Classic home</a>
+        </section>
+
+        <section class="town-game" aria-label="Town scene">
+            <canvas id="town-canvas" tabindex="0" aria-label="Illustrated town. Use arrow keys or WASD to walk, hold Shift to run, or tap a place to walk there.">
+                The town illustration is available in supported browsers. Use the classic pages in the navigation to read my portfolio.
+            </canvas>
+            <div class="town-hud" aria-live="polite">
+                <span id="town-location">Central plaza</span>
+                <span>Walk: arrows / WASD · Run: Shift · Tap to move</span>
+            </div>
+        </section>
+
+        <section class="town-controls" aria-label="Touch controls">
+            <div class="town-pad" aria-label="Movement controls">
+                <button type="button" data-town-key="ArrowUp" aria-label="Walk north">↑</button>
+                <button type="button" data-town-key="ArrowLeft" aria-label="Walk west">←</button>
+                <button type="button" data-town-key="ArrowDown" aria-label="Walk south">↓</button>
+                <button type="button" data-town-key="ArrowRight" aria-label="Walk east">→</button>
+            </div>
+            <button class="button secondary town-run" type="button" aria-pressed="false">Hold to run</button>
+        </section>
+
+        <p class="town-note">You can also visit every section directly: <a href="about.html">About</a>, <a href="projects.html">Projects</a>, <a href="interests.html">Interests</a>, or <a href="contact.html">Contact</a>.</p>
+    </main>
+    <footer class="site-footer">
+        <div class="footer-wrap page-shell">
+            <p>© 2026 Aylin Khidirli<br><small>SITE 1101 · Personal Portfolio</small></p>
+            <div class="footer-links">
+                <a href="https://github.com/aylinkhidirli/personal-portfolio" rel="noopener noreferrer" target="_blank">GitHub repository</a>
+                <a href="index.html">Home</a>
+            </div>
+        </div>
+    </footer>
+    <script src="js/script.js"></script>
+    <script src="js/town.js"></script>
+</body>
+</html>
