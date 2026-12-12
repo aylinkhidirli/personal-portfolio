@@ -40,7 +40,11 @@
             </canvas>
             <div class="town-hud" aria-live="polite">
                 <span id="town-location">Central plaza</span>
-                <span>Walk: arrows / WASD · Run: Shift · Tap to move</span>
+                <span>Walk: arrows / WASD · Run: Shift · Enter/E: interact</span>
+            </div>
+            <div class="town-interaction" id="town-interaction" hidden>
+                <span id="town-interaction-label"></span>
+                <button class="button" id="town-interact-button" type="button">Enter</button>
             </div>
         </section>
 
@@ -54,8 +58,26 @@
             <button class="button secondary town-run" type="button" aria-pressed="false">Hold to run</button>
         </section>
 
-        <p class="town-note">You can also visit every section directly: <a href="about.html">About</a>, <a href="projects.html">Projects</a>, <a href="interests.html">Interests</a>, or <a href="contact.html">Contact</a>.</p>
+        <nav class="town-shortcuts" aria-label="Skip the game and jump to a page">
+            <h2>Skip the game / Jump to</h2>
+            <a href="index.html">Home</a>
+            <a href="about.html">About</a>
+            <a href="projects.html">Projects</a>
+            <a href="interests.html">Interests</a>
+            <a href="contact.html">Contact</a>
+            <a href="https://github.com/aylinkhidirli/personal-portfolio" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a class="button secondary" href="index.html">Classic view</a>
+        </nav>
     </main>
+    <aside class="town-district-panel" id="town-district-panel" role="dialog" aria-modal="false" aria-labelledby="town-district-title" hidden>
+        <p class="eyebrow">Town stop</p>
+        <h2 id="town-district-title"></h2>
+        <p id="town-district-copy"></p>
+        <div class="button-row">
+            <a class="button" id="town-district-link" href="about.html">Read this section</a>
+            <button class="button secondary" id="town-district-close" type="button">Back to town</button>
+        </div>
+    </aside>
     <footer class="site-footer">
         <div class="footer-wrap page-shell">
             <p>© 2026 Aylin Khidirli<br><small>SITE 1101 · Personal Portfolio</small></p>

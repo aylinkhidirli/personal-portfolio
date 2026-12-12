@@ -1,528 +1,1139 @@
 (() => {
     const canvas = document.querySelector("#town-canvas");
+    if (!canvas) {
+        console.error("The town scene could not start because #town-canvas is missing.");
+        return;
+    }
+    const context = canvas.getContext("2d");
+    if (!context) {
+        console.error("The town scene could not start because Canvas 2D is unavailable.");
+        return;
+    }
+
+    const interaction = document.querySelector("#town-interaction");
+    const interactionLabel = document.querySelector("#town-interaction-label");
+    const interactButton = document.querySelector("#town-interact-button");
+    const districtPanel = document.querySelector("#town-district-panel");
+    const districtTitle = document.querySelector("#town-district-title");
+    const districtCopy = document.querySelector("#town-district-copy");
+    const districtLink = document.querySelector("#town-district-link");
+    const districtClose = document.querySelector("#town-district-close");
     const locationLabel = document.querySelector("#town-location");
     const runButton = document.querySelector(".town-run");
-    if (!canvas || !locationLabel || !runButton) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const context = canvas.getContext("2d");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const world = { width: 2200, height: 1500 };
+    const WORLD_SIZE = 2200;
+    const ISO_X = 0.58;
+    const ISO_Y = 0.29;
+    const TOWN_ZOOM = 0.78;
+    const PLAYER_CLEARANCE = 48;
+    const PLAYER_FRAME_WIDTH = 128;
+    const PLAYER_FRAME_HEIGHT = 180;
+    const playerSprite = new Image();
+    let spriteRequested = false;
+    playerSprite.addEventListener("error", () => {
+        console.error("The town character sprite could not be loaded from images/sprites/girl-spritesheet.png.");
+    });
+
+    const project = (x, y, height = 0) => ({
+        x: (x - y) * ISO_X + WORLD_SIZE * ISO_X,
+        y: (x + y) * ISO_Y - height
+    });
+
+    const unproject = (x, y) => {
+        const horizontal = (x - WORLD_SIZE * ISO_X) / ISO_X;
+        const vertical = y / ISO_Y;
+        return {
+            x: (horizontal + vertical) / 2,
+            y: (vertical - horizontal) / 2
+        };
+    };
+
+    const districts = [
+        {
+            id: "about",
+            title: "School & Library",
+            label: "SCHOOL · LIBRARY",
+            x: 250,
+            y: 250,
+            width: 410,
+            depth: 320,
+            wallHeight: 150,
+            roofHeight: 75,
+            wall: "#f0d9b8",
+            side: "#d8b98f",
+            roof: "#b9654c",
+            door: { x: 455, y: 590 },
+            summary: "The school and library lead to my About page, with my education, skills, projects outside class, and experience.",
+            href: "about.html"
+        },
+        {
+            id: "projects",
+            title: "The Lab",
+            label: "THE LAB",
+            x: 1510,
+            y: 220,
+            width: 430,
+            depth: 330,
+            wallHeight: 165,
+            roofHeight: 78,
+            wall: "#f4e3c9",
+            side: "#d4c2a3",
+            roof: "#688ca0",
+            door: { x: 1725, y: 575 },
+            summary: "The Lab represents my three course projects: Logic Gates, Hour of AI, and Robotics. Open Projects for their real descriptions, images, tools, and videos.",
+            href: "projects.html"
+        },
+        {
+            id: "interests",
+            title: "Bookshop & Garden",
+            label: "BOOKSHOP · GARDEN",
+            x: 250,
+            y: 1530,
+            width: 420,
+            depth: 350,
+            wallHeight: 145,
+            roofHeight: 72,
+            wall: "#ead7ba",
+            side: "#ceb99b",
+            roof: "#bd7655",
+            storefront: true,
+            awning: "#a7654f",
+            door: { x: 460, y: 1905 },
+            summary: "A quieter corner of town. My Interests page shares a little about what I enjoy outside my course work.",
+            href: "interests.html"
+        },
+        {
+            id: "contact",
+            title: "Post Office",
+            label: "POST OFFICE",
+            x: 1850,
+            y: 1450,
+            width: 340,
+            depth: 300,
+            wallHeight: 150,
+            roofHeight: 72,
+            wall: "#eadfc9",
+            side: "#cfc2a9",
+            roof: "#b77e61",
+            storefront: true,
+            awning: "#6d8d96",
+            door: { x: 2020, y: 1774 },
+            summary: "The post office points to my Contact page and its public ways to connect.",
+            href: "contact.html"
+        }
+    ];
+
+    const shops = [
+        { x: 35, y: 500, width: 210, depth: 220, wallHeight: 118, roofHeight: 56, wall: "#ead8b8", side: "#c7b697", roof: "#a9624b", label: "FLOWER SHOP", storefront: true, awning: "#b96e5c" },
+        { x: 1945, y: 850, width: 205, depth: 245, wallHeight: 120, roofHeight: 58, wall: "#efdbbd", side: "#cbb79a", roof: "#678c9b", label: "TEA HOUSE", storefront: true, awning: "#71949a" },
+        { x: 850, y: 35, width: 250, depth: 175, wallHeight: 110, roofHeight: 52, wall: "#e9d8bd", side: "#c7b698", roof: "#af755b", label: "STATIONER", storefront: true, awning: "#b98757" }
+    ];
+
+    const allBuildings = [...districts, ...shops];
+    const destinations = [
+        {
+            id: "home",
+            title: "Central Plaza · Home",
+            label: "Central Plaza",
+            point: { x: 1100, y: 1220 },
+            summary: "Return to the portfolio home page for my introduction, profile photo, and direct links.",
+            href: "index.html"
+        },
+        ...districts.map((district) => ({
+            ...district,
+            point: district.door,
+            label: district.title
+        })),
+        {
+            id: "github",
+            title: "GitHub Board",
+            label: "GitHub Board",
+            point: { x: 1100, y: 850 },
+            summary: "Open the GitHub repository for this portfolio.",
+            href: "https://github.com/aylinkhidirli/personal-portfolio",
+            external: true
+        }
+    ];
+
+    const paths = [
+        [ { x: 1100, y: 1100 }, { x: 880, y: 900 }, { x: 650, y: 740 }, { x: 455, y: 590 } ],
+        [ { x: 1100, y: 1100 }, { x: 1340, y: 900 }, { x: 1530, y: 740 }, { x: 1725, y: 575 } ],
+        [ { x: 1100, y: 1100 }, { x: 850, y: 1300 }, { x: 650, y: 1600 }, { x: 460, y: 1905 } ],
+        [ { x: 1100, y: 1100 }, { x: 1350, y: 1300 }, { x: 1590, y: 1500 }, { x: 1810, y: 1640 }, { x: 2020, y: 1774 } ],
+        [ { x: 1100, y: 1100 }, { x: 1100, y: 850 } ]
+    ];
+
+    const trees = [
+        { x: 290, y: 120 }, { x: 700, y: 140 }, { x: 1210, y: 145 }, { x: 1440, y: 100 },
+        { x: 1120, y: 285 }, { x: 1430, y: 430 }, { x: 2110, y: 460 }, { x: 2160, y: 720 },
+        { x: 90, y: 960 }, { x: 120, y: 1250 }, { x: 785, y: 720 }, { x: 1980, y: 1330 },
+        { x: 2130, y: 1480 }, { x: 125, y: 1780 }, { x: 710, y: 1880 }, { x: 1100, y: 2160 },
+        { x: 1370, y: 2070 }, { x: 2020, y: 2100 }, { x: 900, y: 520 }, { x: 1340, y: 1700 },
+        { x: 900, y: 1520 }, { x: 650, y: 1080 }, { x: 1610, y: 1090 }, { x: 1940, y: 1150 }
+    ];
+
+    const grassPatches = [
+        ...trees.map((tree, index) => ({
+            x: tree.x,
+            y: tree.y + 20,
+            width: index % 3 === 0 ? 230 : 180,
+            depth: index % 3 === 0 ? 170 : 135
+        })),
+        { x: 760, y: 680, width: 360, depth: 245 },
+        { x: 1450, y: 1160, width: 340, depth: 250 },
+        { x: 950, y: 1770, width: 390, depth: 250 },
+        { x: 350, y: 1320, width: 300, depth: 220 }
+    ];
+
+    const lamps = [
+        { x: 775, y: 860 }, { x: 1385, y: 860 }, { x: 775, y: 1370 },
+        { x: 1400, y: 1385 }, { x: 940, y: 1030 }, { x: 1275, y: 1170 },
+        { x: 535, y: 850 }, { x: 1690, y: 870 }, { x: 550, y: 1650 }, { x: 1680, y: 1640 }
+    ];
+
+    const flowers = [];
+    for (let index = 0; index < 68; index += 1) {
+        const x = 170 + ((index * 173) % 1860);
+        const y = 130 + ((index * 269) % 1910);
+        if (allBuildings.some((building) => x > building.x - 25 && x < building.x + building.width + 25 && y > building.y - 20 && y < building.y + building.depth + 20)) continue;
+        flowers.push({ x, y, color: ["#e8a39c", "#e7c56e", "#d9b4cf", "#f4eee0"][index % 4] });
+    }
+
     const player = {
         x: 1100,
-        y: 900,
-        radius: 15,
-        direction: "front",
-        moving: false,
-        running: false,
-        frame: 0,
-        frameTimer: 0,
-        target: null
+        y: 1220,
+        vx: 0,
+        vy: 0,
+        direction: 0,
+        walking: false,
+        animationTime: 0
     };
+
     const camera = { x: 0, y: 0 };
     const keys = new Set();
-    const buildings = [
-        { x: 250, y: 215, width: 310, height: 220, label: "SCHOOL & LIBRARY", roof: "#b86b4a", wall: "#fff0d9", side: "#e7d4b8", awning: "#7193aa" },
-        { x: 1630, y: 215, width: 330, height: 225, label: "THE LAB", roof: "#a9513d", wall: "#fff4df", side: "#e7d4b8", awning: "#7da0b3" },
-        { x: 260, y: 1035, width: 320, height: 220, label: "BOOKSHOP & GARDEN", roof: "#ad6246", wall: "#fff2dc", side: "#e3d0b1", awning: "#7c9a79" },
-        { x: 1630, y: 1040, width: 320, height: 215, label: "POST OFFICE", roof: "#bd7350", wall: "#fff1dc", side: "#e4d1b3", awning: "#6d91a9" }
-    ];
-    const blockedAreas = buildings.map(({ x, y, width, height }) => ({
-        left: x - 12,
-        top: y - 10,
-        right: x + width + 18,
-        bottom: y + height + 12
-    }));
-    const trees = [
-        [100, 160], [720, 190], [1050, 170], [1440, 180], [2070, 180],
-        [105, 650], [665, 540], [1530, 540], [2085, 640],
-        [100, 1315], [720, 1320], [1080, 1370], [1450, 1320], [2080, 1320],
-        [775, 850], [1425, 840]
-    ];
-    const flowers = Array.from({ length: 42 }, (_, index) => ({
-        x: 95 + ((index * 173) % 2020),
-        y: 120 + ((index * 241) % 1260),
-        color: ["#e88da8", "#fff0d9", "#d68145", "#839b72"][index % 4],
-        phase: index * 0.6
-    })).filter((flower) => !blockedAreas.some((area) =>
-        flower.x > area.left - 30 && flower.x < area.right + 30 &&
-        flower.y > area.top - 30 && flower.y < area.bottom + 30
-    ));
-    const sprite = new Image();
-    let spriteReady = false;
-    let cssWidth = 0;
-    let cssHeight = 0;
-    let previousTime = 0;
-    let animationId = 0;
-    let pageVisible = true;
-    let gameVisible = false;
-    let displayedLocation = "";
+    let activeDestination = null;
+    let tapTarget = null;
+    let running = false;
+    let frameRequest = 0;
+    let lastFrameTime = 0;
+    let inView = true;
+    let pixelRatio = 1;
+    let viewWidth = 0;
+    let viewHeight = 0;
 
-    sprite.addEventListener("load", () => { spriteReady = true; });
-    sprite.addEventListener("error", () => {
-        locationLabel.textContent = "The Town · sprite unavailable; using a simple character";
-    });
-    sprite.src = "images/sprites/girl-spritesheet.png";
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const screenDistance = (first, second) => {
+        const a = project(first.x, first.y);
+        const b = project(second.x, second.y);
+        return Math.hypot(a.x - b.x, a.y - b.y) * TOWN_ZOOM;
+    };
 
     function resizeCanvas() {
         const bounds = canvas.getBoundingClientRect();
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
-        cssWidth = Math.max(1, bounds.width);
-        cssHeight = Math.max(1, bounds.height);
-        canvas.width = Math.round(cssWidth * pixelRatio);
-        canvas.height = Math.round(cssHeight * pixelRatio);
+        if (!bounds.width || !bounds.height) return;
+        viewWidth = bounds.width;
+        viewHeight = bounds.height;
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.round(viewWidth * pixelRatio);
+        canvas.height = Math.round(viewHeight * pixelRatio);
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     }
 
-    function polygon(points, fill, stroke) {
-        context.beginPath();
-        context.moveTo(points[0][0], points[0][1]);
-        for (let index = 1; index < points.length; index += 1) {
-            context.lineTo(points[index][0], points[index][1]);
-        }
-        context.closePath();
-        context.fillStyle = fill;
-        context.fill();
-        if (stroke) {
-            context.strokeStyle = stroke;
-            context.lineWidth = 3;
-            context.stroke();
-        }
-    }
-
-    function drawPath() {
-        context.lineCap = "round";
-        context.lineJoin = "round";
-        context.strokeStyle = "#cfad7f";
-        context.lineWidth = 142;
-        context.beginPath();
-        context.moveTo(420, 500);
-        context.bezierCurveTo(700, 600, 845, 665, 1100, 735);
-        context.bezierCurveTo(1370, 665, 1505, 600, 1800, 500);
-        context.moveTo(420, 1310);
-        context.bezierCurveTo(700, 1160, 845, 950, 1100, 865);
-        context.bezierCurveTo(1370, 950, 1510, 1160, 1790, 1310);
-        context.stroke();
-        context.strokeStyle = "#e7cfaa";
-        context.lineWidth = 112;
-        context.stroke();
-
-        context.fillStyle = "#f4e3c4";
-        context.beginPath();
-        context.arc(1100, 800, 190, 0, Math.PI * 2);
-        context.fill();
-        context.strokeStyle = "#c39a6f";
-        context.lineWidth = 8;
-        context.stroke();
-        context.fillStyle = "#d4a778";
-        context.beginPath();
-        context.arc(1100, 800, 112, 0, Math.PI * 2);
-        context.fill();
-        context.fillStyle = "#f4e3c4";
-        context.beginPath();
-        context.arc(1100, 800, 84, 0, Math.PI * 2);
-        context.fill();
+    function loadPlayerSprite() {
+        if (spriteRequested) return;
+        spriteRequested = true;
+        playerSprite.src = "images/sprites/girl-spritesheet.png";
     }
 
     function drawCloud(x, y, scale) {
         context.save();
         context.translate(x, y);
         context.scale(scale, scale);
-        context.fillStyle = "rgba(255, 249, 235, .74)";
+        context.fillStyle = "rgba(255, 249, 235, 0.7)";
         context.beginPath();
-        context.arc(0, 10, 22, Math.PI, 0);
-        context.arc(24, 0, 30, Math.PI, 0);
-        context.arc(53, 12, 21, Math.PI, 0);
-        context.lineTo(53, 24);
-        context.lineTo(0, 24);
-        context.closePath();
+        context.ellipse(0, 8, 41, 12, 0, 0, Math.PI * 2);
+        context.ellipse(-22, 4, 17, 16, 0, 0, Math.PI * 2);
+        context.ellipse(1, -3, 21, 21, 0, 0, Math.PI * 2);
+        context.ellipse(24, 5, 17, 14, 0, 0, Math.PI * 2);
         context.fill();
         context.restore();
     }
 
-    function drawDistantHills() {
-        const drift = (camera.x * 0.035) % 70;
-        context.fillStyle = "#91a981";
+    function polygon(points, color, stroke = null) {
         context.beginPath();
-        context.moveTo(0, 205);
-        context.quadraticCurveTo(cssWidth * 0.2 - drift, 92, cssWidth * 0.42, 190);
-        context.quadraticCurveTo(cssWidth * 0.7 + drift, 72, cssWidth, 190);
-        context.lineTo(cssWidth, 270);
-        context.lineTo(0, 270);
+        points.forEach((point, index) => {
+            if (index === 0) context.moveTo(point.x, point.y);
+            else context.lineTo(point.x, point.y);
+        });
         context.closePath();
+        context.fillStyle = color;
         context.fill();
-    }
-
-    function drawTree(x, y, time) {
-        const sway = reducedMotion.matches ? 0 : Math.sin(time * 0.0015 + x) * 2;
-        context.fillStyle = "#9c6545";
-        context.fillRect(x - 7, y + 9, 14, 33);
-        context.fillStyle = "#78916e";
-        context.beginPath();
-        context.arc(x + sway, y, 29, 0, Math.PI * 2);
-        context.arc(x - 17 + sway, y + 10, 21, 0, Math.PI * 2);
-        context.arc(x + 17 + sway, y + 12, 22, 0, Math.PI * 2);
-        context.fill();
-        context.fillStyle = "rgba(255, 240, 217, .34)";
-        context.beginPath();
-        context.arc(x - 8 + sway, y - 9, 8, 0, Math.PI * 2);
-        context.fill();
-    }
-
-    function drawBuilding(building) {
-        const { x, y, width, height } = building;
-        context.fillStyle = "rgba(79, 56, 45, .16)";
-        context.beginPath();
-        context.ellipse(x + width / 2 + 12, y + height + 15, width * 0.58, 29, 0, 0, Math.PI * 2);
-        context.fill();
-        context.fillStyle = building.wall;
-        context.fillRect(x, y + 42, width, height - 42);
-        polygon([[x + width - 34, y + 56], [x + width + 16, y + 38], [x + width + 16, y + height - 2], [x + width - 34, y + height - 2]], building.side);
-        polygon([[x - 22, y + 54], [x + 42, y - 12], [x + width - 36, y - 12], [x + width + 22, y + 54]], building.roof, "#7b4335");
-        polygon([[x + 42, y - 12], [x + width - 36, y - 12], [x + width + 22, y + 54], [x + width - 25, y + 54]], building.roof);
-
-        context.fillStyle = "#7294a8";
-        for (const windowX of [x + 48, x + width - 91]) {
-            context.fillRect(windowX, y + 90, 43, 48);
-            context.strokeStyle = "#fff4df";
-            context.lineWidth = 4;
-            context.strokeRect(windowX, y + 90, 43, 48);
-            context.beginPath();
-            context.moveTo(windowX + 21, y + 91);
-            context.lineTo(windowX + 21, y + 137);
-            context.moveTo(windowX + 1, y + 113);
-            context.lineTo(windowX + 42, y + 113);
+        if (stroke) {
+            context.strokeStyle = stroke;
+            context.lineWidth = 1.5;
             context.stroke();
         }
-        context.fillStyle = "#875343";
-        context.fillRect(x + width / 2 - 28, y + height - 74, 56, 74);
-        context.fillStyle = "#d9b685";
-        context.beginPath();
-        context.arc(x + width / 2 + 16, y + height - 37, 3, 0, Math.PI * 2);
-        context.fill();
-
-        context.fillStyle = building.awning;
-        context.fillRect(x + width / 2 - 68, y + 42, 136, 25);
-        for (let stripe = 0; stripe < 4; stripe += 1) {
-            context.fillStyle = stripe % 2 === 0 ? "#fff4df" : building.awning;
-            context.fillRect(x + width / 2 - 68 + stripe * 34, y + 42, 17, 25);
-        }
-        context.fillStyle = "#fff6ea";
-        context.strokeStyle = "#8b6045";
-        context.lineWidth = 2;
-        context.beginPath();
-        context.roundRect(x + width / 2 - 104, y + height + 27, 208, 35, 10);
-        context.fill();
-        context.stroke();
-        context.fillStyle = "#392b39";
-        context.font = "700 13px 'DM Sans', sans-serif";
-        context.textAlign = "center";
-        context.textBaseline = "middle";
-        context.fillText(building.label, x + width / 2, y + height + 45);
     }
 
-    function drawAmbient(time) {
-        for (let index = 0; index < 3; index += 1) {
-            const drift = reducedMotion.matches ? 0 : time * 0.008;
-            const x = ((drift + index * 510 - camera.x * 0.035) % (cssWidth + 180)) - 90;
-            const y = 55 + index * 36 - camera.y * (reducedMotion.matches ? 0 : 0.012);
-            drawCloud(x, y, 0.8 + index * 0.14);
-        }
-        for (const flower of flowers) {
-            const sway = Math.sin(time * 0.002 + flower.phase) * 2;
-            context.fillStyle = flower.color;
-            context.beginPath();
-            context.arc(flower.x + sway, flower.y, 3, 0, Math.PI * 2);
-            context.fill();
-        }
-    }
-
-    function drawPlayer(time) {
-        if (spriteReady) {
-            const columns = { front: 0, back: 1, left: 2, right: 3 };
-            const row = player.moving ? player.frame : 0;
-            const frameWidth = 128;
-            const frameHeight = 180;
-            const drawWidth = 64;
-            const drawHeight = 90;
-            context.imageSmoothingEnabled = true;
-            context.drawImage(
-                sprite,
-                columns[player.direction] * frameWidth,
-                row * frameHeight,
-                frameWidth,
-                frameHeight,
-                player.x - drawWidth / 2,
-                player.y - drawHeight + 8,
-                drawWidth,
-                drawHeight
-            );
-            return;
-        }
-
-        context.fillStyle = "rgba(42, 23, 71, .16)";
-        context.beginPath();
-        context.ellipse(player.x, player.y + 3, 18, 8, 0, 0, Math.PI * 2);
-        context.fill();
-        context.fillStyle = "#2a1747";
-        context.beginPath();
-        context.arc(player.x, player.y - 27, 12, 0, Math.PI * 2);
-        context.fill();
-        context.fillStyle = "#f3d9e8";
-        context.beginPath();
-        context.arc(player.x - 4, player.y - 29, 2, 0, Math.PI * 2);
-        context.arc(player.x + 4, player.y - 29, 2, 0, Math.PI * 2);
-        context.fill();
-        context.fillStyle = "#7193aa";
-        context.fillRect(player.x - 12, player.y - 17, 24, 25);
-        context.fillStyle = "#fff6ea";
-        context.fillRect(player.x - 9, player.y + 5, 7, 10);
-        context.fillRect(player.x + 3, player.y + 5, 7, 10);
-    }
-
-    function drawWorld(time) {
-        context.clearRect(0, 0, cssWidth, cssHeight);
-        const sky = context.createLinearGradient(0, 0, 0, cssHeight);
-        sky.addColorStop(0, "#a9d2df");
-        sky.addColorStop(0.52, "#dce8d3");
-        sky.addColorStop(1, "#b8c99a");
+    function drawGround(time) {
+        const paving = context.createLinearGradient(0, 0, 0, viewHeight);
+        paving.addColorStop(0, "#c8baa1");
+        paving.addColorStop(1, "#ad9d83");
+        context.fillStyle = paving;
+        context.fillRect(0, 0, viewWidth, viewHeight);
+        const sky = context.createLinearGradient(0, 0, 0, viewHeight * 0.43);
+        sky.addColorStop(0, "#a9d8e6");
+        sky.addColorStop(1, "#d5e8dc");
         context.fillStyle = sky;
-        context.fillRect(0, 0, cssWidth, cssHeight);
-        drawAmbient(time);
-        drawDistantHills();
+        context.fillRect(0, 0, viewWidth, viewHeight * 0.43);
+        context.fillStyle = "#b4c99d";
+        context.beginPath();
+        context.moveTo(0, viewHeight * 0.4);
+        context.quadraticCurveTo(viewWidth * 0.2, viewHeight * 0.12, viewWidth * 0.43, viewHeight * 0.39);
+        context.quadraticCurveTo(viewWidth * 0.65, viewHeight * 0.16, viewWidth, viewHeight * 0.37);
+        context.lineTo(viewWidth, viewHeight * 0.53);
+        context.quadraticCurveTo(viewWidth * 0.7, viewHeight * 0.39, viewWidth * 0.48, viewHeight * 0.54);
+        context.quadraticCurveTo(viewWidth * 0.19, viewHeight * 0.38, 0, viewHeight * 0.55);
+        context.closePath();
+        context.fill();
+
+        if (!reducedMotion) {
+            const cloudOffset = (time * 0.006) % (viewWidth + 180);
+            drawCloud((cloudOffset + 70) % (viewWidth + 140) - 70, viewHeight * 0.14, 0.8);
+            drawCloud((cloudOffset * 0.65 + viewWidth * 0.58) % (viewWidth + 160) - 80, viewHeight * 0.24, 0.55);
+        } else {
+            drawCloud(viewWidth * 0.18, viewHeight * 0.14, 0.8);
+            drawCloud(viewWidth * 0.72, viewHeight * 0.24, 0.55);
+        }
 
         context.save();
         context.translate(-camera.x, -camera.y);
-        context.fillStyle = "#a9bc8d";
-        context.fillRect(0, camera.y + 220, world.width, world.height);
-
-        drawPath();
-        trees.forEach(([x, y]) => drawTree(x, y, time));
-        flowers.forEach((flower) => {
-            context.fillStyle = flower.color;
-            context.beginPath();
-            context.arc(flower.x, flower.y, 3, 0, Math.PI * 2);
-            context.fill();
-        });
-        buildings.forEach(drawBuilding);
-
-        context.fillStyle = "rgba(42, 23, 71, .12)";
-        context.beginPath();
-        context.ellipse(1100, 728, 56, 16, 0, 0, Math.PI * 2);
-        context.fill();
-        context.fillStyle = "#b86b4a";
-        context.fillRect(1074, 650, 52, 72);
-        context.fillStyle = "#f3d9e8";
-        context.beginPath();
-        context.arc(1100, 650, 26, Math.PI, Math.PI * 2);
-        context.fill();
-        context.fillStyle = "#2a1747";
-        context.font = "700 18px Fredoka, sans-serif";
-        context.textAlign = "center";
-        context.fillText("CENTRAL PLAZA", 1100, 860);
-
-        drawPlayer(time);
+        context.scale(TOWN_ZOOM, TOWN_ZOOM);
+        for (let x = 45; x < WORLD_SIZE; x += 105) {
+            for (let y = 35; y < WORLD_SIZE; y += 82) {
+                const point = project(x, y);
+                const shade = ((x * 3 + y * 5) % 4) / 100;
+                context.fillStyle = `rgba(84, 69, 53, ${0.08 + shade})`;
+                context.beginPath();
+                context.ellipse(point.x, point.y, 7, 3.2, 0, 0, Math.PI * 2);
+                context.fill();
+            }
+        }
         context.restore();
     }
 
-    function blockedAt(x, y) {
-        return blockedAreas.some((area) =>
-            x + player.radius > area.left &&
-            x - player.radius < area.right &&
-            y + player.radius > area.top &&
-            y - player.radius < area.bottom
+    function drawGreenSpaces() {
+        context.save();
+        context.translate(-camera.x, -camera.y);
+        context.scale(TOWN_ZOOM, TOWN_ZOOM);
+        for (const patch of grassPatches) {
+            const points = [
+                project(patch.x - patch.width * 0.46, patch.y - patch.depth * 0.12),
+                project(patch.x - patch.width * 0.3, patch.y - patch.depth * 0.48),
+                project(patch.x + patch.width * 0.18, patch.y - patch.depth * 0.52),
+                project(patch.x + patch.width * 0.48, patch.y - patch.depth * 0.12),
+                project(patch.x + patch.width * 0.38, patch.y + patch.depth * 0.32),
+                project(patch.x - patch.width * 0.12, patch.y + patch.depth * 0.5),
+                project(patch.x - patch.width * 0.48, patch.y + patch.depth * 0.2)
+            ];
+            polygon(points, "#8fa779", "rgba(78, 105, 68, 0.24)");
+            const center = project(patch.x, patch.y);
+            context.fillStyle = "rgba(204, 219, 171, 0.18)";
+            context.beginPath();
+            context.ellipse(center.x, center.y, patch.width * ISO_X * 0.21, patch.depth * ISO_Y * 0.2, 0, 0, Math.PI * 2);
+            context.fill();
+        }
+        context.restore();
+    }
+
+    function drawPaths() {
+        context.save();
+        context.translate(-camera.x, -camera.y);
+        context.scale(TOWN_ZOOM, TOWN_ZOOM);
+        for (const path of paths) {
+            const points = path.map((point) => project(point.x, point.y));
+            context.beginPath();
+            context.moveTo(points[0].x, points[0].y);
+            for (const point of points.slice(1)) context.lineTo(point.x, point.y);
+            context.lineCap = "round";
+            context.lineJoin = "round";
+            context.strokeStyle = "rgba(93, 79, 63, 0.18)";
+            context.lineWidth = 142;
+            context.stroke();
+            context.strokeStyle = "#d8c6a9";
+            context.lineWidth = 132;
+            context.stroke();
+            context.strokeStyle = "#eadcc3";
+            context.lineWidth = 119;
+            context.stroke();
+
+            for (let segment = 0; segment < points.length - 1; segment += 1) {
+                const start = points[segment];
+                const end = points[segment + 1];
+                const length = Math.hypot(end.x - start.x, end.y - start.y);
+                const steps = Math.floor(length / 36);
+                const normalX = -(end.y - start.y) / length;
+                const normalY = (end.x - start.x) / length;
+                context.strokeStyle = "rgba(150, 128, 99, 0.32)";
+                context.lineWidth = 1;
+                for (let step = 1; step < steps; step += 1) {
+                    const amount = step / steps;
+                    const x = start.x + (end.x - start.x) * amount;
+                    const y = start.y + (end.y - start.y) * amount;
+                    context.beginPath();
+                    context.moveTo(x - normalX * 50, y - normalY * 50);
+                    context.lineTo(x + normalX * 50, y + normalY * 50);
+                    context.stroke();
+                }
+            }
+        }
+        context.restore();
+    }
+
+    function drawPlaza() {
+        const point = project(1100, 1100);
+        context.save();
+        context.translate(-camera.x, -camera.y);
+        context.scale(TOWN_ZOOM, TOWN_ZOOM);
+        context.fillStyle = "rgba(65, 72, 53, 0.16)";
+        context.beginPath();
+        context.ellipse(point.x, point.y + 12, 170, 82, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#d9c7aa";
+        context.beginPath();
+        context.ellipse(point.x, point.y, 168, 79, 0, 0, Math.PI * 2);
+        context.fill();
+        context.strokeStyle = "#f3e5cc";
+        context.lineWidth = 9;
+        context.beginPath();
+        context.ellipse(point.x, point.y, 146, 65, 0, 0, Math.PI * 2);
+        context.stroke();
+        context.strokeStyle = "rgba(135, 113, 84, 0.36)";
+        context.lineWidth = 1;
+        for (let row = -4; row <= 4; row += 1) {
+            context.beginPath();
+            context.ellipse(point.x, point.y, 125 - Math.abs(row) * 7, 54 - Math.abs(row) * 3, 0, 0, Math.PI * 2);
+            context.stroke();
+        }
+        context.restore();
+    }
+
+    function drawBuilding(building, nearby) {
+        const x = building.x;
+        const y = building.y;
+        const width = building.width;
+        const depth = building.depth;
+        const wallHeight = building.wallHeight;
+        const roofHeight = building.roofHeight;
+        const p0 = project(x, y);
+        const p1 = project(x + width, y);
+        const p2 = project(x + width, y + depth);
+        const p3 = project(x, y + depth);
+        const t0 = project(x, y, wallHeight);
+        const t1 = project(x + width, y, wallHeight);
+        const t2 = project(x + width, y + depth, wallHeight);
+        const t3 = project(x, y + depth, wallHeight);
+        const ridgeA = project(x, y + depth / 2, wallHeight + roofHeight);
+        const ridgeB = project(x + width, y + depth / 2, wallHeight + roofHeight);
+
+        context.fillStyle = "rgba(56, 59, 45, 0.2)";
+        context.beginPath();
+        context.ellipse((p0.x + p2.x) / 2 + 10, (p0.y + p2.y) / 2 + 13, width * ISO_X * 0.8, depth * ISO_Y * 0.72, 0, 0, Math.PI * 2);
+        context.fill();
+
+        polygon([p1, p2, t2, t1], building.side);
+        polygon([p3, p2, t2, t3], building.wall);
+        polygon([t0, t1, t2, t3], building.roof);
+        polygon([t0, t1, ridgeB, ridgeA], building.roof, "rgba(81, 57, 48, 0.3)");
+        polygon([ridgeA, ridgeB, t2, t3], building.roof, "rgba(81, 57, 48, 0.3)");
+
+        context.strokeStyle = "rgba(83, 66, 54, 0.25)";
+        context.lineWidth = 1;
+        for (const fraction of [0.2, 0.4, 0.6, 0.8]) {
+            const roofLeft = {
+                x: t0.x + (ridgeA.x - t0.x) * fraction,
+                y: t0.y + (ridgeA.y - t0.y) * fraction
+            };
+            const roofRight = {
+                x: t1.x + (ridgeB.x - t1.x) * fraction,
+                y: t1.y + (ridgeB.y - t1.y) * fraction
+            };
+            context.beginPath();
+            context.moveTo(roofLeft.x, roofLeft.y);
+            context.lineTo(roofRight.x, roofRight.y);
+            context.stroke();
+        }
+        for (const fraction of [0.2, 0.4, 0.6, 0.8]) {
+            const roofFront = {
+                x: ridgeA.x + (t3.x - ridgeA.x) * fraction,
+                y: ridgeA.y + (t3.y - ridgeA.y) * fraction
+            };
+            const roofBack = {
+                x: ridgeB.x + (t2.x - ridgeB.x) * fraction,
+                y: ridgeB.y + (t2.y - ridgeB.y) * fraction
+            };
+            context.beginPath();
+            context.moveTo(roofFront.x, roofFront.y);
+            context.lineTo(roofBack.x, roofBack.y);
+            context.stroke();
+        }
+
+        context.strokeStyle = "rgba(255, 245, 220, 0.55)";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(t0.x, t0.y);
+        context.lineTo(t1.x, t1.y);
+        context.lineTo(ridgeB.x, ridgeB.y);
+        context.stroke();
+
+        const corniceFront = project(x, y + depth, wallHeight * 0.48);
+        const corniceSide = project(x + width, y, wallHeight * 0.48);
+        const corniceCorner = project(x + width, y + depth, wallHeight * 0.48);
+        context.strokeStyle = "rgba(255, 242, 216, 0.55)";
+        context.lineWidth = 3;
+        context.beginPath();
+        context.moveTo(corniceFront.x, corniceFront.y);
+        context.lineTo(corniceCorner.x, corniceCorner.y);
+        context.lineTo(corniceSide.x, corniceSide.y);
+        context.stroke();
+
+        for (const height of [wallHeight * 0.7, wallHeight * 0.28]) {
+            for (const fraction of [0.23, 0.77]) {
+                const frontWindow = project(x + width * fraction, y + depth, height);
+                const sideWindow = project(x + width, y + depth * fraction, height);
+                drawWindow(frontWindow, 17, 24, nearby, building.storefront);
+                drawWindow(sideWindow, 17, 24, nearby, building.storefront);
+            }
+        }
+
+        const door = project(x + width / 2, y + depth + 1);
+        context.fillStyle = nearby ? "#503a3d" : "#6f5146";
+        context.beginPath();
+        context.roundRect(door.x - 10, door.y - 36, 20, 37, [8, 8, 0, 0]);
+        context.fill();
+        context.fillStyle = "#e3bd78";
+        context.beginPath();
+        context.arc(door.x + 5, door.y - 17, 1.8, 0, Math.PI * 2);
+        context.fill();
+
+        if (building.storefront) {
+            drawAwning(building, wallHeight);
+            drawPlanter(project(x + width * 0.19, y + depth + 19), "#df9c9b");
+            drawPlanter(project(x + width * 0.81, y + depth + 19), "#e8c56d");
+        }
+
+        const chimney = project(x + width * 0.79, y + depth * 0.2, wallHeight + roofHeight * 0.52);
+        context.fillStyle = "#9e6552";
+        context.fillRect(chimney.x - 6, chimney.y - 23, 12, 24);
+        context.fillStyle = "#b77a61";
+        context.fillRect(chimney.x - 8, chimney.y - 25, 16, 4);
+
+        if (building.label) {
+            drawSign(project(x + width / 2, y + depth + 10, 45), building.label);
+        }
+    }
+
+    function drawWindow(point, width, height, nearby, flowerBox) {
+        context.fillStyle = "#f4e3c9";
+        context.fillRect(point.x - width / 2 - 3, point.y - height - 3, width + 6, height + 6);
+        context.fillStyle = nearby ? "#93c0c4" : "#83aeb7";
+        context.fillRect(point.x - width / 2, point.y - height, width, height);
+        context.fillStyle = "#627b83";
+        context.fillRect(point.x - width / 2 - 6, point.y - height, 4, height);
+        context.fillRect(point.x + width / 2 + 2, point.y - height, 4, height);
+        context.strokeStyle = "#f7e9d2";
+        context.lineWidth = 1.5;
+        context.strokeRect(point.x - width / 2, point.y - height, width, height);
+        context.beginPath();
+        context.moveTo(point.x, point.y - height);
+        context.lineTo(point.x, point.y);
+        context.moveTo(point.x - width / 2, point.y - height / 2);
+        context.lineTo(point.x + width / 2, point.y - height / 2);
+        context.stroke();
+        if (flowerBox) {
+            context.fillStyle = "#8b6045";
+            context.fillRect(point.x - width / 2 - 2, point.y + 2, width + 4, 4);
+            context.fillStyle = "#79a36a";
+            context.beginPath();
+            context.arc(point.x - 3, point.y, 3, 0, Math.PI * 2);
+            context.arc(point.x + 4, point.y + 1, 3, 0, Math.PI * 2);
+            context.fill();
+        }
+    }
+
+    function drawAwning(building, wallHeight) {
+        const centerX = building.x + building.width / 2;
+        const width = Math.min(150, building.width * 0.62);
+        const left = project(centerX - width / 2, building.y + building.depth, wallHeight * 0.43);
+        const right = project(centerX + width / 2, building.y + building.depth, wallHeight * 0.43);
+        const outerRight = project(centerX + width / 2, building.y + building.depth + 42, wallHeight * 0.36);
+        const outerLeft = project(centerX - width / 2, building.y + building.depth + 42, wallHeight * 0.36);
+        polygon([left, right, outerRight, outerLeft], building.awning);
+        context.strokeStyle = "#fff1d7";
+        context.lineWidth = 4;
+        for (let stripe = 1; stripe < 6; stripe += 2) {
+            const amount = stripe / 6;
+            const inner = {
+                x: left.x + (right.x - left.x) * amount,
+                y: left.y + (right.y - left.y) * amount
+            };
+            const outer = {
+                x: outerLeft.x + (outerRight.x - outerLeft.x) * amount,
+                y: outerLeft.y + (outerRight.y - outerLeft.y) * amount
+            };
+            context.beginPath();
+            context.moveTo(inner.x, inner.y);
+            context.lineTo(outer.x, outer.y);
+            context.stroke();
+        }
+        context.strokeStyle = "rgba(75, 58, 49, 0.35)";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(outerLeft.x, outerLeft.y);
+        context.lineTo(outerRight.x, outerRight.y);
+        context.stroke();
+    }
+
+    function drawPlanter(point, flowerColor) {
+        context.fillStyle = "rgba(55, 60, 45, 0.16)";
+        context.beginPath();
+        context.ellipse(point.x, point.y + 5, 14, 5, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#a76d4e";
+        context.fillRect(point.x - 12, point.y - 10, 24, 10);
+        context.fillStyle = "#6c925d";
+        context.fillRect(point.x - 10, point.y - 13, 20, 5);
+        context.fillStyle = flowerColor;
+        for (const offset of [-7, 0, 7]) {
+            context.beginPath();
+            context.arc(point.x + offset, point.y - 15 - (offset === 0 ? 2 : 0), 3, 0, Math.PI * 2);
+            context.fill();
+        }
+    }
+
+    function drawSign(point, text) {
+        context.save();
+        context.font = "700 9px Trebuchet MS, sans-serif";
+        const width = context.measureText(text).width + 15;
+        context.fillStyle = "#fff4df";
+        context.strokeStyle = "#765b4a";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.roundRect(point.x - width / 2, point.y - 12, width, 16, 4);
+        context.fill();
+        context.stroke();
+        context.fillStyle = "#4a3544";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText(text, point.x, point.y - 4);
+        context.restore();
+    }
+
+    function drawTree(tree) {
+        const point = project(tree.x, tree.y);
+        context.fillStyle = "rgba(51, 65, 45, 0.2)";
+        context.beginPath();
+        context.ellipse(point.x + 8, point.y + 6, 33, 13, 0, 0, Math.PI * 2);
+        context.fill();
+
+        context.fillStyle = "#79583f";
+        context.beginPath();
+        context.roundRect(point.x - 6, point.y - 46, 12, 49, 5);
+        context.fill();
+
+        const clusters = [
+            { x: -18, y: -58, radius: 25, color: "#5c8b59" },
+            { x: 13, y: -64, radius: 28, color: "#6d9b63" },
+            { x: -4, y: -83, radius: 27, color: "#82a96d" },
+            { x: 22, y: -86, radius: 19, color: "#92b374" }
+        ];
+        for (const cluster of clusters) {
+            context.fillStyle = cluster.color;
+            context.beginPath();
+            context.arc(point.x + cluster.x, point.y + cluster.y, cluster.radius, 0, Math.PI * 2);
+            context.fill();
+        }
+        context.fillStyle = "rgba(241, 220, 165, 0.44)";
+        context.beginPath();
+        context.arc(point.x - 11, point.y - 91, 6, 0, Math.PI * 2);
+        context.fill();
+    }
+
+    function drawFlowers(patch) {
+        const point = project(patch.x, patch.y);
+        context.strokeStyle = "#668d58";
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.moveTo(point.x, point.y);
+        context.lineTo(point.x, point.y - 9);
+        context.stroke();
+        context.fillStyle = patch.color;
+        for (let petal = 0; petal < 5; petal += 1) {
+            const angle = petal * (Math.PI * 2 / 5);
+            context.beginPath();
+            context.arc(point.x + Math.cos(angle) * 3, point.y - 11 + Math.sin(angle) * 3, 2.4, 0, Math.PI * 2);
+            context.fill();
+        }
+        context.fillStyle = "#e4bd64";
+        context.beginPath();
+        context.arc(point.x, point.y - 11, 2, 0, Math.PI * 2);
+        context.fill();
+    }
+
+    function drawLamp(lamp, time) {
+        const point = project(lamp.x, lamp.y);
+        const closeToPlayer = Math.hypot(lamp.x - player.x, lamp.y - player.y) < 190;
+        const glow = !reducedMotion && closeToPlayer && Math.floor(time / 650) % 2 === 0;
+        if (glow) {
+            context.fillStyle = "rgba(255, 214, 131, 0.16)";
+            context.beginPath();
+            context.arc(point.x, point.y - 48, 31, 0, Math.PI * 2);
+            context.fill();
+        }
+        context.fillStyle = "rgba(58, 52, 48, 0.18)";
+        context.beginPath();
+        context.ellipse(point.x + 4, point.y + 3, 11, 4, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#493f43";
+        context.fillRect(point.x - 2, point.y - 45, 4, 45);
+        context.fillRect(point.x - 8, point.y - 47, 16, 4);
+        context.fillStyle = "#4d4244";
+        context.beginPath();
+        context.roundRect(point.x - 8, point.y - 65, 16, 19, [5, 5, 3, 3]);
+        context.fill();
+        context.fillStyle = "#f4d28a";
+        context.beginPath();
+        context.roundRect(point.x - 4, point.y - 61, 8, 10, 3);
+        context.fill();
+    }
+
+    function drawBench(point) {
+        const base = project(point.x, point.y);
+        context.fillStyle = "rgba(59, 56, 45, 0.16)";
+        context.beginPath();
+        context.ellipse(base.x, base.y + 5, 26, 7, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#90664a";
+        context.fillRect(base.x - 23, base.y - 20, 46, 6);
+        context.fillRect(base.x - 23, base.y - 11, 46, 6);
+        context.fillRect(base.x - 18, base.y - 6, 4, 13);
+        context.fillRect(base.x + 14, base.y - 6, 4, 13);
+    }
+
+    function drawFountain(point) {
+        const base = project(point.x, point.y);
+        context.fillStyle = "rgba(48, 58, 53, 0.2)";
+        context.beginPath();
+        context.ellipse(base.x + 5, base.y + 10, 53, 25, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#c8b79e";
+        context.beginPath();
+        context.ellipse(base.x, base.y, 51, 23, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#82b8bd";
+        context.beginPath();
+        context.ellipse(base.x, base.y - 2, 40, 15, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#e8d8ba";
+        context.beginPath();
+        context.ellipse(base.x, base.y - 18, 19, 9, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#85c1c7";
+        context.beginPath();
+        context.ellipse(base.x, base.y - 20, 13, 5, 0, 0, Math.PI * 2);
+        context.fill();
+    }
+
+    function drawGithubBoard(point, nearby) {
+        const base = project(point.x, point.y);
+        context.fillStyle = "#74563f";
+        context.fillRect(base.x - 3, base.y - 56, 6, 58);
+        context.fillStyle = nearby ? "#fff2d6" : "#f2e3c6";
+        context.strokeStyle = "#765b4a";
+        context.lineWidth = 2;
+        context.fillRect(base.x - 38, base.y - 76, 76, 31);
+        context.strokeRect(base.x - 38, base.y - 76, 76, 31);
+        context.fillStyle = "#50364d";
+        context.font = "700 11px Trebuchet MS, sans-serif";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText("GITHUB", base.x, base.y - 60);
+    }
+
+    function drawPlayer() {
+        const point = project(player.x, player.y);
+        context.fillStyle = "rgba(56, 59, 45, 0.23)";
+        context.beginPath();
+        context.ellipse(point.x, point.y - 1, 19, 8, 0, 0, Math.PI * 2);
+        context.fill();
+        if (!playerSprite.complete || !playerSprite.naturalWidth) {
+            context.fillStyle = "#563a50";
+            context.beginPath();
+            context.arc(point.x, point.y - 35, 11, 0, Math.PI * 2);
+            context.fill();
+            context.fillRect(point.x - 8, point.y - 30, 16, 27);
+            return;
+        }
+        const frame = player.walking && Math.floor(player.animationTime / (running ? 115 : 170)) % 2 === 1 ? 1 : 0;
+        const sourceX = player.direction * PLAYER_FRAME_WIDTH;
+        const sourceY = frame * PLAYER_FRAME_HEIGHT;
+        const width = 70;
+        const height = width * PLAYER_FRAME_HEIGHT / PLAYER_FRAME_WIDTH;
+        context.drawImage(
+            playerSprite,
+            sourceX,
+            sourceY,
+            PLAYER_FRAME_WIDTH,
+            PLAYER_FRAME_HEIGHT,
+            point.x - width / 2,
+            point.y - height + 5,
+            width,
+            height
         );
     }
 
-    function moveTo(x, y) {
-        const dx = x - player.x;
-        const dy = y - player.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance < 1) return;
-        const speed = player.running ? 260 : 150;
-        const step = Math.min(distance, speed * currentDelta);
-        const previousX = player.x;
-        const previousY = player.y;
-        const nextX = player.x + (dx / distance) * step;
-        const nextY = player.y + (dy / distance) * step;
-        if (!blockedAt(nextX, player.y)) player.x = nextX;
-        if (!blockedAt(player.x, nextY)) player.y = nextY;
-        setDirection(dx, dy);
-        if (distance <= step + 1 || (player.x === previousX && player.y === previousY)) player.target = null;
+    function drawActiveMarker(destination, time) {
+        if (!destination) return;
+        const point = project(destination.point.x, destination.point.y);
+        const pulse = reducedMotion ? 0 : Math.sin(time / 250) * 2;
+        context.strokeStyle = "rgba(87, 52, 83, 0.78)";
+        context.lineWidth = 3;
+        context.beginPath();
+        context.ellipse(point.x, point.y + 2, 25 + pulse, 11 + pulse / 3, 0, 0, Math.PI * 2);
+        context.stroke();
+        context.fillStyle = "#563a50";
+        context.beginPath();
+        context.moveTo(point.x, point.y - 37 - pulse);
+        context.lineTo(point.x - 8, point.y - 50 - pulse);
+        context.lineTo(point.x + 8, point.y - 50 - pulse);
+        context.closePath();
+        context.fill();
     }
 
-    function setDirection(dx, dy) {
-        if (Math.abs(dx) > Math.abs(dy)) player.direction = dx < 0 ? "left" : "right";
-        else player.direction = dy < 0 ? "back" : "front";
-    }
+    function drawWorld(time) {
+        drawGround(time);
+        drawGreenSpaces();
+        drawPaths();
+        drawPlaza();
 
-    let currentDelta = 0;
-
-    function update(delta, time) {
-        currentDelta = delta;
-        const horizontal = Number(keys.has("ArrowRight") || keys.has("d")) - Number(keys.has("ArrowLeft") || keys.has("a"));
-        const vertical = Number(keys.has("ArrowDown") || keys.has("s")) - Number(keys.has("ArrowUp") || keys.has("w"));
-        player.running = keys.has("Shift") || runButton.getAttribute("aria-pressed") === "true";
-        player.moving = horizontal !== 0 || vertical !== 0;
-
-        if (player.moving) {
-            player.target = null;
-            const length = Math.hypot(horizontal, vertical);
-            const speed = player.running ? 260 : 150;
-            const dx = (horizontal / length) * speed * delta;
-            const dy = (vertical / length) * speed * delta;
-            if (!blockedAt(player.x + dx, player.y)) player.x += dx;
-            if (!blockedAt(player.x, player.y + dy)) player.y += dy;
-            setDirection(dx, dy);
-        } else if (player.target) {
-            const oldX = player.x;
-            const oldY = player.y;
-            moveTo(player.target.x, player.target.y);
-            player.moving = player.x !== oldX || player.y !== oldY;
+        const nearbyBuildingIds = activeDestination?.id;
+        const items = [];
+        for (const building of allBuildings) {
+            const foot = project(building.x + building.width / 2, building.y + building.depth);
+            const destination = districts.find((item) => item.x === building.x && item.y === building.y);
+            items.push({
+                depth: foot.y,
+                draw: () => drawBuilding(building, destination?.id === nearbyBuildingIds)
+            });
         }
+        for (const tree of trees) {
+            items.push({ depth: project(tree.x, tree.y).y, draw: () => drawTree(tree) });
+        }
+        for (const lamp of lamps) {
+            items.push({ depth: project(lamp.x, lamp.y).y, draw: () => drawLamp(lamp, time) });
+        }
+        for (const flower of flowers) {
+            items.push({ depth: project(flower.x, flower.y).y, draw: () => drawFlowers(flower) });
+        }
+        for (const bench of [{ x: 970, y: 930 }, { x: 1220, y: 1260 }]) {
+            items.push({ depth: project(bench.x, bench.y).y, draw: () => drawBench(bench) });
+        }
+        const fountainDepth = project(1100, 1020).y;
+        items.push({ depth: fountainDepth, draw: () => drawFountain({ x: 1100, y: 1020 }) });
+        const board = destinations.find((destination) => destination.id === "github");
+        items.push({
+            depth: project(board.point.x, board.point.y).y,
+            draw: () => drawGithubBoard(board.point, nearbyBuildingIds === "github")
+        });
 
-        player.x = Math.max(player.radius, Math.min(world.width - player.radius, player.x));
-        player.y = Math.max(player.radius, Math.min(world.height - player.radius, player.y));
-        if (player.moving) {
-            player.frameTimer += delta * 1000;
-            const frameSpeed = reducedMotion.matches ? 260 : (player.running ? 105 : 175);
-            if (player.frameTimer >= frameSpeed) {
-                player.frame = player.frame === 0 ? 1 : 0;
-                player.frameTimer %= frameSpeed;
+        context.save();
+        context.translate(-camera.x, -camera.y);
+        context.scale(TOWN_ZOOM, TOWN_ZOOM);
+        items.sort((first, second) => first.depth - second.depth);
+        for (const item of items) item.draw();
+        // Keep the player visible where tall isometric facades overlap the depth plane.
+        drawPlayer();
+        drawActiveMarker(activeDestination, time);
+        context.restore();
+    }
+
+    function moveVectorFromScreen(x, y) {
+        const horizontal = x / ISO_X;
+        const vertical = y / ISO_Y;
+        return {
+            x: (horizontal + vertical) / 2,
+            y: (vertical - horizontal) / 2
+        };
+    }
+
+    function isBlocked(x, y) {
+        if (x < 42 || y < 42 || x > WORLD_SIZE - 42 || y > WORLD_SIZE - 42) return true;
+        for (const building of allBuildings) {
+            if (
+                x > building.x - PLAYER_CLEARANCE &&
+                x < building.x + building.width + PLAYER_CLEARANCE &&
+                y > building.y - PLAYER_CLEARANCE &&
+                y < building.y + building.depth + PLAYER_CLEARANCE
+            ) return true;
+        }
+        for (const tree of trees) {
+            if (Math.hypot(x - tree.x, y - tree.y) < 33) return true;
+        }
+        return false;
+    }
+
+    function getInputVector() {
+        let x = 0;
+        let y = 0;
+        if (keys.has("ArrowLeft") || keys.has("a")) x -= 1;
+        if (keys.has("ArrowRight") || keys.has("d")) x += 1;
+        if (keys.has("ArrowUp") || keys.has("w")) y -= 1;
+        if (keys.has("ArrowDown") || keys.has("s")) y += 1;
+        if (x || y) {
+            tapTarget = null;
+            const length = Math.hypot(x, y);
+            return { x: x / length, y: y / length };
+        }
+        if (tapTarget) {
+            const here = project(player.x, player.y);
+            const target = project(tapTarget.x, tapTarget.y);
+            const dx = target.x - here.x;
+            const dy = target.y - here.y;
+            const distance = Math.hypot(dx, dy);
+            if (distance < 9) {
+                tapTarget = null;
+                return { x: 0, y: 0 };
             }
+            return { x: dx / distance, y: dy / distance };
+        }
+        return { x: 0, y: 0 };
+    }
+
+    function updatePlayer(delta) {
+        const input = districtPanel.hidden ? getInputVector() : { x: 0, y: 0 };
+        const desired = moveVectorFromScreen(input.x, input.y);
+        const speed = (running ? 255 : 155) / TOWN_ZOOM;
+        const targetVx = desired.x * speed;
+        const targetVy = desired.y * speed;
+        const response = 1 - Math.exp(-delta * (input.x || input.y ? 12 : 9));
+        player.vx += (targetVx - player.vx) * response;
+        player.vy += (targetVy - player.vy) * response;
+
+        const nextX = player.x + player.vx * delta;
+        const nextY = player.y + player.vy * delta;
+        let moved = false;
+        if (!isBlocked(nextX, player.y)) {
+            moved = moved || Math.abs(nextX - player.x) > 0.01;
+            player.x = nextX;
         } else {
-            player.frame = 0;
-            player.frameTimer = 0;
+            player.vx = 0;
+            if (tapTarget) tapTarget = null;
+        }
+        if (!isBlocked(player.x, nextY)) {
+            moved = moved || Math.abs(nextY - player.y) > 0.01;
+            player.y = nextY;
+        } else {
+            player.vy = 0;
+            if (tapTarget) tapTarget = null;
         }
 
-        const targetX = player.x - cssWidth / 2;
-        const targetY = player.y - cssHeight / 2;
-        camera.x += (Math.max(0, Math.min(world.width - cssWidth, targetX)) - camera.x) * Math.min(1, delta * 5);
-        camera.y += (Math.max(0, Math.min(world.height - cssHeight, targetY)) - camera.y) * Math.min(1, delta * 5);
-        updateLocation();
-    }
-
-    function updateLocation() {
-        if (Math.hypot(player.x - 1100, player.y - 800) < 225) {
-            if (displayedLocation !== "Central plaza") {
-                displayedLocation = "Central plaza";
-                locationLabel.textContent = displayedLocation;
-            }
-            return;
-        }
-        let nearest = "Central plaza";
-        let nearestDistance = Infinity;
-        for (const building of buildings) {
-            const centerX = building.x + building.width / 2;
-            const centerY = building.y + building.height / 2;
-            const distance = Math.hypot(player.x - centerX, player.y - centerY);
-            if (distance < nearestDistance) {
-                nearestDistance = distance;
-                nearest = building.label.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
-            }
-        }
-        const nextLocation = nearestDistance < 300 ? nearest : "Town paths";
-        if (nextLocation !== displayedLocation) {
-            displayedLocation = nextLocation;
-            locationLabel.textContent = nextLocation;
+        const screenVx = (player.vx - player.vy) * ISO_X;
+        const screenVy = (player.vx + player.vy) * ISO_Y;
+        player.walking = moved && Math.hypot(screenVx, screenVy) > 10;
+        if (player.walking) {
+            player.animationTime += delta * 1000;
+            if (Math.abs(screenVx) > Math.abs(screenVy)) player.direction = screenVx < 0 ? 2 : 3;
+            else player.direction = screenVy < 0 ? 1 : 0;
         }
     }
 
-    function frame(time) {
-        animationId = 0;
-        if (!pageVisible || !gameVisible || document.hidden) return;
-        const delta = Math.min(Math.max((time - previousTime) / 1000, 0), 0.04);
-        previousTime = time;
-        update(delta, time);
+    function updateCamera(delta) {
+        const point = project(player.x, player.y);
+        const maxX = Math.max(0, WORLD_SIZE * ISO_X * 2 * TOWN_ZOOM - viewWidth);
+        const maxY = Math.max(0, WORLD_SIZE * ISO_Y * 2 * TOWN_ZOOM - viewHeight);
+        const targetX = clamp(point.x * TOWN_ZOOM - viewWidth / 2, 0, maxX);
+        const targetY = clamp(point.y * TOWN_ZOOM - viewHeight * 0.52, 0, maxY);
+        const easing = 1 - Math.exp(-delta * 4.8);
+        camera.x += (targetX - camera.x) * easing;
+        camera.y += (targetY - camera.y) * easing;
+    }
+
+    function updateDestination() {
+        let closest = null;
+        let distance = 80;
+        for (const destination of destinations) {
+            const candidateDistance = screenDistance(player, destination.point);
+            if (candidateDistance < distance) {
+                closest = destination;
+                distance = candidateDistance;
+            }
+        }
+        activeDestination = closest;
+        if (interaction) {
+            interaction.hidden = !closest;
+            if (closest && interactionLabel) interactionLabel.textContent = `${closest.title} is nearby`;
+        }
+        if (locationLabel) locationLabel.textContent = closest?.label || "Around town";
+    }
+
+    function showDestination() {
+        if (!activeDestination || !districtPanel) return;
+        districtTitle.textContent = activeDestination.title;
+        districtCopy.textContent = activeDestination.summary;
+        districtLink.href = activeDestination.href;
+        districtLink.textContent = activeDestination.external ? "Open GitHub" : activeDestination.id === "home" ? "Go to Home" : "Read this section";
+        if (activeDestination.external) {
+            districtLink.target = "_blank";
+            districtLink.rel = "noopener noreferrer";
+        } else {
+            districtLink.removeAttribute("target");
+            districtLink.removeAttribute("rel");
+        }
+        districtPanel.hidden = false;
+        tapTarget = null;
+        keys.clear();
+        if (runButton) runButton.setAttribute("aria-pressed", "false");
+        running = false;
+        districtClose?.focus();
+    }
+
+    function closeDestination() {
+        if (!districtPanel || districtPanel.hidden) return;
+        districtPanel.hidden = true;
+        canvas.focus();
+    }
+
+    function renderFrame(time) {
+        frameRequest = 0;
+        if (document.hidden || !inView) return;
+        const delta = lastFrameTime ? Math.min((time - lastFrameTime) / 1000, 0.04) : 0;
+        lastFrameTime = time;
+        updatePlayer(delta);
+        updateDestination();
+        updateCamera(delta);
         drawWorld(time);
-        animationId = window.requestAnimationFrame(frame);
+        frameRequest = window.requestAnimationFrame(renderFrame);
     }
 
-    function start() {
-        if (animationId || !pageVisible || !gameVisible || document.hidden) return;
-        previousTime = performance.now();
-        animationId = window.requestAnimationFrame(frame);
+    function startLoop() {
+        if (frameRequest || document.hidden || !inView) return;
+        lastFrameTime = 0;
+        frameRequest = window.requestAnimationFrame(renderFrame);
     }
 
-    function stop() {
-        if (!animationId) return;
-        window.cancelAnimationFrame(animationId);
-        animationId = 0;
+    function stopLoop() {
+        if (!frameRequest) return;
+        window.cancelAnimationFrame(frameRequest);
+        frameRequest = 0;
+        lastFrameTime = 0;
     }
 
     function refreshLoop() {
-        if (pageVisible && gameVisible && !document.hidden) start();
-        else stop();
+        if (document.hidden || !inView) stopLoop();
+        else startLoop();
+    }
+
+    function keyToAction(event) {
+        const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+        const movementKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d"];
+        const target = event.target;
+        const isFormControl = target instanceof HTMLElement && target.closest("a, button, input, textarea, select, [contenteditable='true']");
+
+        if (key === "Escape") {
+            closeDestination();
+            return;
+        }
+        if (districtPanel && !districtPanel.hidden) return;
+        if (movementKeys.includes(key)) {
+            if (isFormControl) return;
+            event.preventDefault();
+            keys.add(key);
+        } else if (["Enter", " ", "e"].includes(key) && !isFormControl && activeDestination) {
+            event.preventDefault();
+            showDestination();
+        } else if (key === "Shift") {
+            running = true;
+            if (runButton) runButton.setAttribute("aria-pressed", "true");
+        }
+    }
+
+    function releaseKey(event) {
+        const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+        keys.delete(key);
+        if (key === "Shift") {
+            running = false;
+            if (runButton) runButton.setAttribute("aria-pressed", "false");
+        }
     }
 
     canvas.addEventListener("pointerdown", (event) => {
-        const bounds = canvas.getBoundingClientRect();
-        const targetX = Math.max(player.radius, Math.min(world.width - player.radius, event.clientX - bounds.left + camera.x));
-        const targetY = Math.max(player.radius, Math.min(world.height - player.radius, event.clientY - bounds.top + camera.y));
-        player.target = { x: targetX, y: targetY };
+        if (districtPanel && !districtPanel.hidden) return;
         canvas.focus({ preventScroll: true });
+        const bounds = canvas.getBoundingClientRect();
+        const screenX = (event.clientX - bounds.left + camera.x) / TOWN_ZOOM;
+        const screenY = (event.clientY - bounds.top + camera.y) / TOWN_ZOOM;
+        const target = unproject(screenX, screenY);
+        if (target.x >= 0 && target.y >= 0 && target.x <= WORLD_SIZE && target.y <= WORLD_SIZE) {
+            tapTarget = target;
+        }
     });
 
-    document.addEventListener("keydown", (event) => {
-        const isMoveKey = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d", "W", "A", "S", "D", "Shift"].includes(event.key);
-        if (!isMoveKey) return;
-        if (event.target instanceof HTMLElement && event.target.matches("input, textarea, select, a, button")) return;
+    document.addEventListener("keydown", keyToAction);
+    document.addEventListener("keyup", releaseKey);
+    window.addEventListener("blur", () => {
+        keys.clear();
+        running = false;
+        if (runButton) runButton.setAttribute("aria-pressed", "false");
+    });
+    document.addEventListener("visibilitychange", refreshLoop);
+    interactButton?.addEventListener("click", showDestination);
+    districtClose?.addEventListener("click", closeDestination);
+    runButton?.addEventListener("pointerdown", (event) => {
         event.preventDefault();
-        keys.add(event.key.length === 1 ? event.key.toLowerCase() : event.key);
+        running = true;
+        runButton.setAttribute("aria-pressed", "true");
+        runButton.setPointerCapture(event.pointerId);
     });
-    document.addEventListener("keyup", (event) => {
-        keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key);
-    });
-    window.addEventListener("blur", () => keys.clear());
+    const stopRunning = () => {
+        running = false;
+        runButton?.setAttribute("aria-pressed", "false");
+    };
+    runButton?.addEventListener("pointerup", stopRunning);
+    runButton?.addEventListener("pointercancel", stopRunning);
+    runButton?.addEventListener("lostpointercapture", stopRunning);
 
-    document.querySelectorAll("[data-town-key]").forEach((button) => {
-        const key = button.dataset.townKey;
-        const release = (event) => {
-            event.preventDefault();
-            keys.delete(key);
-        };
+    for (const button of document.querySelectorAll("[data-town-key]")) {
+        const key = button.getAttribute("data-town-key");
         button.addEventListener("pointerdown", (event) => {
             event.preventDefault();
-            button.setPointerCapture(event.pointerId);
             keys.add(key);
+            button.setPointerCapture(event.pointerId);
         });
-        button.addEventListener("pointerup", release);
-        button.addEventListener("pointercancel", release);
-        button.addEventListener("lostpointercapture", release);
-    });
+        const stop = () => keys.delete(key);
+        button.addEventListener("pointerup", stop);
+        button.addEventListener("pointercancel", stop);
+        button.addEventListener("lostpointercapture", stop);
+        button.addEventListener("click", () => button.focus());
+    }
 
-    const releaseRun = (event) => {
-        event.preventDefault();
-        runButton.setAttribute("aria-pressed", "false");
-    };
-    runButton.addEventListener("pointerdown", (event) => {
-        event.preventDefault();
-        runButton.setPointerCapture(event.pointerId);
-        runButton.setAttribute("aria-pressed", "true");
-    });
-    runButton.addEventListener("pointerup", releaseRun);
-    runButton.addEventListener("pointercancel", releaseRun);
-    runButton.addEventListener("lostpointercapture", releaseRun);
-    runButton.addEventListener("keydown", (event) => {
-        if (event.key === " " || event.key === "Enter") runButton.setAttribute("aria-pressed", "true");
-    });
-    runButton.addEventListener("keyup", (event) => {
-        if (event.key === " " || event.key === "Enter") runButton.setAttribute("aria-pressed", "false");
-    });
-
-    const resizeObserver = new ResizeObserver(() => {
-        resizeCanvas();
-        refreshLoop();
-    });
-    resizeObserver.observe(canvas);
-    document.addEventListener("visibilitychange", refreshLoop);
-    const visibilityObserver = new IntersectionObserver((entries) => {
-        gameVisible = entries[0].isIntersecting;
-        refreshLoop();
-    });
-    visibilityObserver.observe(canvas);
+    if ("ResizeObserver" in window) {
+        new ResizeObserver(resizeCanvas).observe(canvas);
+    } else {
+        window.addEventListener("resize", resizeCanvas);
+    }
+    if ("IntersectionObserver" in window) {
+        inView = false;
+        new IntersectionObserver(([entry]) => {
+            inView = entry.isIntersecting;
+            if (inView) loadPlayerSprite();
+            refreshLoop();
+        }).observe(canvas);
+    } else {
+        loadPlayerSprite();
+    }
 
     resizeCanvas();
-    gameVisible = true;
-    drawWorld(performance.now());
-    start();
+    updateDestination();
+    refreshLoop();
 })();
